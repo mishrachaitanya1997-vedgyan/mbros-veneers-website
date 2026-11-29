@@ -1,5 +1,5 @@
 // Read-only client for the MONE public catalogue API. The website only ever
-// calls /public/* endpoints (unauthenticated, edge-cached ~60s); when
+// calls /public/* endpoints (unauthenticated, browser-cached ~60s); when
 // VITE_API_URL is unset or a fetch fails, callers fall back to bundled content
 // so the site never depends on the API being up.
 
@@ -29,7 +29,7 @@ export type CatalogProduct = {
   description?: string;
   primaryImageUrl?: string | null;
   imageUrls?: string[];
-  saleRatePerSqM?: number | null;
+  sellingPricePerSqM?: number | null;
   availableQuantity?: number;
   lengthM?: number | null;
   widthM?: number | null;

@@ -34,6 +34,16 @@ type CatalogueItem = {
 const FALLBACK_DESCRIPTION =
   'Part of our exclusive showroom collection, renowned for depth of texture and presence in luxury architectural spaces. Hand-selected for grain quality and aesthetic clarity.';
 
+/** Selling price as Indian rupees, e.g. "₹1,25,000 / sq m"; undefined when absent or 0. */
+export function formatSellingPrice(value?: number | null): string | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return undefined;
+  const formatted = value.toLocaleString('en-IN', {
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+  return `₹${formatted} / sq m`;
+}
+
 /** Map an API product to the card shape this page renders. */
 export function toCatalogueItem(product: CatalogProduct, index: number): CatalogueItem | null {
   const images = [
@@ -50,9 +60,7 @@ export function toCatalogueItem(product: CatalogProduct, index: number): Catalog
     description: product.description || FALLBACK_DESCRIPTION,
     lotNo: product.lotNo,
     catalogueCategoryId: product.catalogueCategoryId ?? null,
-    priceLabel: typeof product.saleRatePerSqM === 'number'
-      ? `Rs ${Math.round(product.saleRatePerSqM)} / sq.m`
-      : undefined,
+    priceLabel: formatSellingPrice(product.sellingPricePerSqM),
     stockLabel: typeof product.availableQuantity === 'number'
       ? `${Math.round(product.availableQuantity)} sheets available`
       : undefined,
