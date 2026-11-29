@@ -34,23 +34,6 @@ type CatalogueItem = {
 const FALLBACK_DESCRIPTION =
   'Part of our exclusive showroom collection, renowned for depth of texture and presence in luxury architectural spaces. Hand-selected for grain quality and aesthetic clarity.';
 
-const CATALOGUE_ITEMS: CatalogueItem[] = [
-  { id: 'cat-1', title: 'Royal Ebony Burl', tag: 'Exotic Series', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5110.JPG', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5110.JPG'], description: FALLBACK_DESCRIPTION },
-  { id: 'cat-2', title: 'Smoked Walnut', tag: 'Premium', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5118.JPG', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5118.JPG'], description: FALLBACK_DESCRIPTION },
-  { id: 'cat-3', title: 'Textured Ash', tag: 'Textured', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5119.JPG', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5119.JPG'], description: FALLBACK_DESCRIPTION },
-  { id: 'cat-4', title: 'Dark Fumed Oak', tag: 'Heritage', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5121.JPG', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5121.JPG'], description: FALLBACK_DESCRIPTION },
-  { id: 'cat-5', title: 'Golden Teak Crown', tag: 'Classic', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5339.JPG', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5339.JPG'], description: FALLBACK_DESCRIPTION },
-  { id: 'cat-6', title: 'Chestnut Grain', tag: 'Classic', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5341.JPG', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5341.JPG'], description: FALLBACK_DESCRIPTION },
-  { id: 'cat-7', title: 'Wenge Fine Line', tag: 'Modern', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5343.JPG', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5343.JPG'], description: FALLBACK_DESCRIPTION },
-  { id: 'cat-8', title: 'Silver Grey Fluted', tag: 'Fluted', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5874.JPG', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_5874.JPG'], description: FALLBACK_DESCRIPTION },
-  { id: 'cat-9', title: 'Nordic Charcoal', tag: 'Minimalist', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_6041.JPG', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/IMG_6041.JPG'], description: FALLBACK_DESCRIPTION },
-  { id: 'cat-10', title: 'Noir Etched Wood', tag: 'Etched', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/DSC05814.JPG', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/DSC05814.JPG'], description: FALLBACK_DESCRIPTION },
-  { id: 'cat-11', title: 'Geometric Array', tag: 'Bespoke', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/DSC06765.JPG', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/DSC06765.JPG'], description: FALLBACK_DESCRIPTION },
-  { id: 'cat-12', title: 'Veneer Swatch Collection', tag: 'Reference', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/C1311FB5-0B7A-4C65-B51D-A9E9F996F3A6.jpg', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/C1311FB5-0B7A-4C65-B51D-A9E9F996F3A6.jpg'], description: FALLBACK_DESCRIPTION },
-  { id: 'cat-13', title: 'Textured Charcoal (Applied)', tag: 'Textured', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/textured-charcoal-applied.jpeg', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/textured-charcoal-applied.jpeg'], description: FALLBACK_DESCRIPTION },
-  { id: 'cat-14', title: 'Textured Charcoal (Raw)', tag: 'Textured', image: 'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/textured-charcoal-raw.jpeg', imageUrls: ['https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/catalogue_asset/textured-charcoal-raw.jpeg'], description: FALLBACK_DESCRIPTION },
-];
-
 /** Map an API product to the card shape this page renders. */
 export function toCatalogueItem(product: CatalogProduct, index: number): CatalogueItem | null {
   const images = [
@@ -147,6 +130,7 @@ function CatalogueCard({
 
 export default function Catalogue() {
   const [inventoryItems, setInventoryItems] = useState<CatalogueItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
   const [selectedItem, setSelectedItem] = useState<CatalogueItem | null>(null);
   const [activeImage, setActiveImage] = useState<string | null>(null);
@@ -158,11 +142,10 @@ export default function Catalogue() {
   const filteredInventory = activeType
     ? inventoryItems.filter((item) => item.catalogueCategoryId === activeType)
     : inventoryItems;
-  const items = inventoryItems.length > 0 ? filteredInventory : CATALOGUE_ITEMS;
 
   // "All" view: group live inventory into its catalogue categories (Fluted
-  // Veneer, Recon Veneer, ...) instead of one mixed grid. A specific filter or
-  // the static fallback list still renders as a single flat grid.
+  // Veneer, Recon Veneer, ...) instead of one mixed grid. A specific filter
+  // still renders as a single flat grid.
   const groupedByCategory = useMemo(() => {
     if (activeType !== null || inventoryItems.length === 0) return null;
     const byCategory = new Map<string, CatalogueItem[]>();
@@ -209,6 +192,9 @@ export default function Catalogue() {
       })
       .catch(() => {
         if (!cancelled) setInventoryItems([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
       });
     fetchCatalogCategories()
       .then((list) => {
@@ -302,12 +288,18 @@ export default function Catalogue() {
           </div>
         )}
 
-        {items.length === 0 && (
+        {!isLoading && filteredInventory.length === 0 && (
           <p className="text-wood-light text-lg font-light py-16">
-            Nothing is published in this collection right now — new lots arrive weekly.{' '}
-            <button type="button" onClick={() => selectType(null)} className="text-gold hover:underline">
-              View everything in stock →
-            </button>
+            {inventoryItems.length === 0 ? (
+              'Our online catalogue is being updated. Visit our Nagpur showroom to see the current collection.'
+            ) : (
+              <>
+                Nothing is published in this collection right now — new lots arrive weekly.{' '}
+                <button type="button" onClick={() => selectType(null)} className="text-gold hover:underline">
+                  View everything in stock →
+                </button>
+              </>
+            )}
           </p>
         )}
 
@@ -349,7 +341,7 @@ export default function Catalogue() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 gap-y-16">
-            {items.map((item, index) => (
+            {filteredInventory.map((item, index) => (
               <CatalogueCard
                 key={item.id}
                 item={item}
