@@ -4,6 +4,7 @@
 // so the site never depends on the API being up.
 
 import type { Attribution } from '../attribution';
+import { resolveCategoryImage } from './categoryFallbackImages';
 
 const API_URL = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/$/, '');
 
@@ -54,8 +55,11 @@ function getJson<T>(path: string): Promise<T> {
 }
 
 export function fetchCatalogCategories(): Promise<CatalogCategory[]> {
-  return getJson<{ categories?: CatalogCategory[] }>('/public/catalog/categories').then(
-    (data) => data.categories ?? []
+  return getJson<{ categories?: CatalogCategory[] }>('/public/catalog/categories').then((data) =>
+    (data.categories ?? []).map((category) => ({
+      ...category,
+      image: resolveCategoryImage(category.id, category.image),
+    }))
   );
 }
 

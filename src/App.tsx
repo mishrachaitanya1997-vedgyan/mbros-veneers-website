@@ -16,7 +16,9 @@ import {
   Award,
   ShieldCheck,
   Trees,
-  Clock
+  Clock,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EnquiryDialog } from '@/components/EnquiryDialog';
@@ -326,29 +328,355 @@ const AppointmentDialog = ({ children }: { children: React.ReactElement }) => {
   );
 };
 
+type HeroSlide = {
+  src: string;
+  srcSet?: string;
+  sizes?: string;
+  alt: string;
+  width: number;
+  height: number;
+  isExternalR2?: boolean;
+};
+
+const HERO_SLIDES: HeroSlide[] = [
+  {
+    src: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=2064&auto=format&fit=crop",
+    srcSet: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=768&auto=format&fit=crop 768w, https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=1280&auto=format&fit=crop 1280w, https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=2064&auto=format&fit=crop 2064w",
+    sizes: "100vw",
+    alt: "Luxury wood veneer interior showcasing natural grain patterns",
+    width: 2064,
+    height: 1376,
+  },
+  {
+    src: "https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/fluted%20veneer%20.jpeg",
+    alt: "Modern living space finished with warm vertical fluted wood veneer wall paneling",
+    width: 1376,
+    height: 768,
+    isExternalR2: true,
+  },
+  {
+    src: "https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/full%20room%20view%20with%20lobby%20and%20wide%20window%20pane%20and%20dark%20colored%20veneer.jpeg",
+    alt: "Double-height architectural interior featuring rich dark wood veneer panels and cove lighting",
+    width: 1376,
+    height: 768,
+    isExternalR2: true,
+  },
+];
+
+const HERO_AUTO_SCROLL_MS = 5000;
+
 const Hero = () => {
+  const sectionRef = React.useRef<HTMLElement>(null);
+  const trackRef = React.useRef<HTMLDivElement>(null);
+  const activeSlideRef = React.useRef(0);
+  const wrapTimeoutRef = React.useRef<number | null>(null);
+  const dragStateRef = React.useRef<{
+    active: boolean;
+    pointerId: number | null;
+    startX: number;
+    startScrollLeft: number;
+    didDrag: boolean;
+  }>({
+    active: false,
+    pointerId: null,
+    startX: 0,
+    startScrollLeft: 0,
+    didDrag: false,
+  });
+
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [isInView, setIsInView] = useState(true);
+  const [isInteracting, setIsInteracting] = useState(false);
+  const [isControlsHovered, setIsControlsHovered] = useState(false);
+  const [isControlsFocused, setIsControlsFocused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [isTabHidden, setIsTabHidden] = useState(
+    typeof document !== 'undefined' ? document.visibilityState === 'hidden' : false
+  );
+  const [resetTick, setResetTick] = useState(0);
+
+  const slideCount = HERO_SLIDES.length;
+  // Append a clone of slide 0 at the end so forward auto-scroll wraps seamlessly.
+  const renderedSlides = [...HERO_SLIDES, HERO_SLIDES[0]];
+
+  const clearWrapTimeout = React.useCallback(() => {
+    if (wrapTimeoutRef.current !== null) {
+      window.clearTimeout(wrapTimeoutRef.current);
+      wrapTimeoutRef.current = null;
+    }
+  }, []);
+
+  const settleLoopClone = React.useCallback(() => {
+    const track = trackRef.current;
+    if (!track || !track.clientWidth) return;
+    const width = track.clientWidth;
+    if (Math.abs(track.scrollLeft - slideCount * width) <= 3) {
+      track.scrollLeft = 0;
+      activeSlideRef.current = 0;
+      setActiveSlide(0);
+    }
+  }, [slideCount]);
+
+  const scrollToRawIndex = React.useCallback(
+    (rawIndex: number, behavior: ScrollBehavior = 'smooth') => {
+      const track = trackRef.current;
+      if (!track || !track.clientWidth) return;
+      track.scrollTo({ left: rawIndex * track.clientWidth, behavior });
+    },
+    []
+  );
+
+  const goToSlide = React.useCallback(
+    (index: number) => {
+      clearWrapTimeout();
+      const normalized = ((index % slideCount) + slideCount) % slideCount;
+      setResetTick((t) => t + 1);
+      scrollToRawIndex(normalized, 'smooth');
+    },
+    [clearWrapTimeout, slideCount, scrollToRawIndex]
+  );
+
+  const goNext = React.useCallback(
+    (isManual = false) => {
+      const track = trackRef.current;
+      if (!track || !track.clientWidth) return;
+      clearWrapTimeout();
+      if (isManual) setResetTick((t) => t + 1);
+
+      const width = track.clientWidth;
+      const currentRaw = Math.round(track.scrollLeft / width);
+      if (currentRaw >= slideCount) {
+        track.scrollLeft = 0;
+        requestAnimationFrame(() => scrollToRawIndex(1, 'smooth'));
+      } else {
+        scrollToRawIndex(currentRaw + 1, 'smooth');
+      }
+    },
+    [clearWrapTimeout, slideCount, scrollToRawIndex]
+  );
+
+  const goPrev = React.useCallback(() => {
+    const track = trackRef.current;
+    if (!track || !track.clientWidth) return;
+    clearWrapTimeout();
+    setResetTick((t) => t + 1);
+
+    const width = track.clientWidth;
+    const currentRaw = Math.round(track.scrollLeft / width);
+    if (currentRaw <= 0) {
+      track.scrollLeft = slideCount * width;
+      requestAnimationFrame(() => scrollToRawIndex(slideCount - 1, 'smooth'));
+    } else {
+      scrollToRawIndex(currentRaw - 1, 'smooth');
+    }
+  }, [clearWrapTimeout, slideCount, scrollToRawIndex]);
+
+  const handleTrackScroll = () => {
+    const track = trackRef.current;
+    if (!track || !track.clientWidth) return;
+
+    const width = track.clientWidth;
+    const rawIndex = Math.round(track.scrollLeft / width);
+    const nextLogical = rawIndex >= slideCount ? 0 : Math.max(0, rawIndex);
+
+    if (nextLogical !== activeSlideRef.current) {
+      activeSlideRef.current = nextLogical;
+      setActiveSlide(nextLogical);
+    }
+
+    clearWrapTimeout();
+
+    if (rawIndex >= slideCount && !dragStateRef.current.active) {
+      wrapTimeoutRef.current = window.setTimeout(() => {
+        settleLoopClone();
+      }, 150);
+    }
+  };
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const onScrollEnd = () => settleLoopClone();
+    track.addEventListener('scrollend', onScrollEnd);
+
+    const resizeObserver = new ResizeObserver(() => {
+      if (!track.clientWidth) return;
+      track.scrollLeft = activeSlideRef.current * track.clientWidth;
+    });
+    resizeObserver.observe(track);
+
+    return () => {
+      track.removeEventListener('scrollend', onScrollEnd);
+      resizeObserver.disconnect();
+      if (wrapTimeoutRef.current !== null) {
+        window.clearTimeout(wrapTimeoutRef.current);
+      }
+    };
+  }, [settleLoopClone]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncMotionPref = () => setPrefersReducedMotion(mediaQuery.matches);
+    syncMotionPref();
+    mediaQuery.addEventListener('change', syncMotionPref);
+    return () => mediaQuery.removeEventListener('change', syncMotionPref);
+  }, []);
+
+  useEffect(() => {
+    const onVisibilityChange = () => setIsTabHidden(document.visibilityState === 'hidden');
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsInView(entry.isIntersecting),
+      { threshold: 0.25 }
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (
+      prefersReducedMotion ||
+      !isInView ||
+      isTabHidden ||
+      isInteracting ||
+      isControlsHovered ||
+      isControlsFocused
+    ) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      goNext(false);
+    }, HERO_AUTO_SCROLL_MS);
+
+    return () => window.clearInterval(intervalId);
+  }, [
+    prefersReducedMotion,
+    isInView,
+    isTabHidden,
+    isInteracting,
+    isControlsHovered,
+    isControlsFocused,
+    resetTick,
+    goNext,
+  ]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const track = trackRef.current;
+    if (!track) return;
+    clearWrapTimeout();
+
+    dragStateRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startScrollLeft: track.scrollLeft,
+      didDrag: false,
+    };
+    setIsInteracting(true);
+    track.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    const track = trackRef.current;
+    if (!drag.active || drag.pointerId !== e.pointerId || !track) return;
+
+    const dx = e.clientX - drag.startX;
+    if (!drag.didDrag && Math.abs(dx) > 6) {
+      drag.didDrag = true;
+      track.style.scrollSnapType = 'none';
+    }
+    if (drag.didDrag) {
+      track.scrollLeft = drag.startScrollLeft - dx;
+    }
+  };
+
+  const finishMouseDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    const track = trackRef.current;
+    if (!drag.active || drag.pointerId !== e.pointerId || !track) return;
+
+    drag.active = false;
+    drag.pointerId = null;
+    if (track.hasPointerCapture(e.pointerId)) {
+      track.releasePointerCapture(e.pointerId);
+    }
+    track.style.scrollSnapType = '';
+
+    if (drag.didDrag && track.clientWidth) {
+      const targetIndex = Math.round(track.scrollLeft / track.clientWidth);
+      scrollToRawIndex(targetIndex, 'smooth');
+      setResetTick((t) => t + 1);
+    }
+    setIsInteracting(false);
+  };
+
   return (
-    <section className="relative h-screen w-full overflow-hidden flex items-center" aria-label="Hero">
-      {/* Background Image — LCP candidate: eager load + fetchpriority high */}
-      <div className="absolute inset-0 z-0">
-        <img 
-          src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=2064&auto=format&fit=crop" 
-          srcSet="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=768&auto=format&fit=crop 768w,
-                  https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=1280&auto=format&fit=crop 1280w,
-                  https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=2064&auto=format&fit=crop 2064w"
-          sizes="100vw"
-          alt="Luxury wood veneer interior showcasing natural grain patterns" 
-          className="w-full h-full object-cover scale-105"
-          loading="eager"
-          fetchPriority="high"
-          decoding="async"
-          width="2064"
-          height="1376"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent" />
+    <section
+      ref={sectionRef}
+      className="relative h-screen w-full overflow-hidden flex items-center"
+      aria-label="Hero"
+      aria-roledescription="carousel"
+    >
+      {/* Scrollable Background Gallery — Slide 1 is the LCP candidate (eager + fetchpriority high) */}
+      <div
+        ref={trackRef}
+        onScroll={handleTrackScroll}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishMouseDrag}
+        onPointerCancel={finishMouseDrag}
+        onTouchStart={() => setIsInteracting(true)}
+        onTouchEnd={() => {
+          setIsInteracting(false);
+          setResetTick((t) => t + 1);
+        }}
+        onTouchCancel={() => setIsInteracting(false)}
+        className="absolute inset-0 z-0 flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden select-none"
+        aria-label="Featured veneer interiors"
+      >
+        {renderedSlides.map((slide, idx) => {
+          const isClone = idx === slideCount;
+          const isLcp = idx === 0;
+          return (
+            <div
+              key={`${slide.src}-${idx}`}
+              className="relative w-full h-full shrink-0 snap-start snap-always overflow-hidden"
+              aria-hidden={isClone ? true : undefined}
+            >
+              <img
+                src={slide.src}
+                srcSet={slide.srcSet}
+                sizes={slide.sizes}
+                alt={isClone ? "" : slide.alt}
+                className="w-full h-full object-cover scale-105 pointer-events-none"
+                draggable={false}
+                loading={isClone ? "lazy" : "eager"}
+                fetchPriority={isLcp ? "high" : "low"}
+                decoding="async"
+                width={slide.width}
+                height={slide.height}
+                referrerPolicy={slide.isExternalR2 ? "no-referrer" : undefined}
+              />
+            </div>
+          );
+        })}
       </div>
 
-      <div className="container mx-auto px-6 relative z-10">
+      {/* Stationary contrast scrim over scrolling slides */}
+      <div className="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-r from-black/75 via-black/45 to-black/10" />
+      <div className="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-b from-black/30 via-transparent to-black/30" />
+
+      <div className="container mx-auto px-6 relative z-10 pointer-events-none">
         <div className="max-w-4xl">
           <motion.div
             initial={{ opacity: 0, x: -30 }}
@@ -365,7 +693,7 @@ const Hero = () => {
             <p className="text-lg md:text-2xl text-white/90 mb-12 font-light max-w-2xl leading-relaxed">
               Nagpur's best veneer shop for natural and decorative veneer sheets — teak, oak, burl, walnut, and fluted panels. Trusted by architects and interior designers across Central India.
             </p>
-            <div className="flex flex-col sm:flex-row gap-6">
+            <div className="flex flex-col sm:flex-row gap-6 pointer-events-auto">
               <a href="/catalogue" onClick={(e) => { e.preventDefault(); navigate('/catalogue'); }}>
                 <Button className="bg-gold text-wood-dark hover:bg-white transition-all rounded-none px-10 py-8 text-sm uppercase tracking-[0.2em] font-bold shadow-2xl w-full sm:w-auto">
                   View Catalogue
@@ -381,14 +709,81 @@ const Hero = () => {
         </div>
       </div>
 
+      {/* Hero Carousel Controls */}
+      <div
+        className="absolute bottom-8 right-6 md:bottom-10 md:right-12 z-20 flex items-center gap-4 pointer-events-auto"
+        onMouseEnter={() => setIsControlsHovered(true)}
+        onMouseLeave={() => setIsControlsHovered(false)}
+        onFocus={() => setIsControlsFocused(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) {
+            setIsControlsFocused(false);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            goPrev();
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            goNext(true);
+          }
+        }}
+      >
+        <span className="hidden sm:inline text-[11px] font-mono tracking-[0.2em] text-white/75 tabular-nums">
+          0{activeSlide + 1} / 0{slideCount}
+        </span>
+
+        <div className="flex items-center gap-2" role="group" aria-label="Hero slides">
+          {HERO_SLIDES.map((_, idx) => {
+            const isActive = activeSlide === idx;
+            return (
+              <button
+                key={idx}
+                type="button"
+                aria-pressed={isActive}
+                aria-label={`View slide ${idx + 1} of ${slideCount}`}
+                onClick={() => goToSlide(idx)}
+                className="py-2 px-0.5 cursor-pointer group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-gold"
+              >
+                <span
+                  className={`block h-[2px] transition-all duration-500 ${
+                    isActive ? 'w-9 bg-gold' : 'w-4 bg-white/40 group-hover:bg-white/75'
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={goPrev}
+            aria-label="Previous hero image"
+            className="w-9 h-9 border border-white/25 hover:border-gold bg-black/25 backdrop-blur-sm text-white/85 hover:text-gold flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-gold"
+          >
+            <ChevronLeft size={16} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => goNext(true)}
+            aria-label="Next hero image"
+            className="w-9 h-9 border border-white/25 hover:border-gold bg-black/25 backdrop-blur-sm text-white/85 hover:text-gold flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-gold"
+          >
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
       {/* Scroll Indicator */}
-      <motion.div 
+      <motion.div
         animate={{ y: [0, 10, 0] }}
         transition={{ repeat: Infinity, duration: 2 }}
-        className="absolute bottom-10 left-1/2 -translate-x-1/2 text-white/50 flex flex-col items-center gap-2"
+        className="absolute bottom-8 left-6 sm:bottom-10 sm:left-1/2 sm:-translate-x-1/2 z-10 pointer-events-none text-white/50 flex flex-col items-center gap-2"
       >
         <span className="text-[10px] uppercase tracking-[0.2em]">Scroll</span>
-        <div className="w-[1px] h-12 bg-white/30" />
+        <div className="w-[1px] h-10 sm:h-12 bg-white/30" />
       </motion.div>
     </section>
   );
@@ -449,6 +844,8 @@ const VeneerTypes = () => {
                   <img
                     src={category.image}
                     alt={category.title}
+                    width={800}
+                    height={800}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                     loading="lazy"
                     decoding="async"
@@ -967,7 +1364,7 @@ const Footer = () => {
             <p className="text-wood-medium max-w-md mb-8 leading-relaxed">
               Nagpur's premier destination for luxury wood veneers. We bring the world's finest timber textures to your doorstep, ensuring every architectural vision is realized with perfection.
             </p>
-            <div className="flex gap-4">
+            <div className="flex gap-4 items-center">
               <a
                 href="https://www.instagram.com/mbrosveneers"
                 target="_blank"
@@ -977,6 +1374,8 @@ const Footer = () => {
               >
                 <Instagram size={24} aria-hidden="true" />
               </a>
+              {/* @ts-ignore - Google Preferred Source Button */}
+              <div google-add-preferred-source-btn=""></div>
             </div>
           </div>
 
