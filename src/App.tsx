@@ -50,7 +50,8 @@ import * as z from "zod";
 import emailjs from '@emailjs/browser';
 import { SITE_SETTINGS } from './content/siteSettings';
 import { applySiteStructuredData } from './content/seo';
-import { fetchCatalogCategories, type CatalogCategory } from './catalog/api';
+import { fetchCatalogCategories, getInitialCatalogCategories, type CatalogCategory } from './catalog/api';
+import { thumbnailUrlFor } from './catalog/imageUrl';
 
 // --- Types & Constants ---
 
@@ -795,16 +796,16 @@ const Hero = () => {
  * category appears on its /veneers/<id> page and in the catalogue filter.
  */
 const VeneerTypes = () => {
-  const [categories, setCategories] = useState<CatalogCategory[]>([]);
+  const [categories, setCategories] = useState<CatalogCategory[]>(() => getInitialCatalogCategories());
 
   useEffect(() => {
     let cancelled = false;
     fetchCatalogCategories()
       .then((list) => {
-        if (!cancelled) setCategories(list);
+        if (!cancelled && list.length > 0) setCategories(list);
       })
       .catch(() => {
-        if (!cancelled) setCategories([]);
+        // Keep seeded/cached categories if the API is unreachable or cold.
       });
     return () => {
       cancelled = true;
@@ -831,7 +832,7 @@ const VeneerTypes = () => {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6 md:gap-8">
-          {categories.map((category) => (
+          {categories.map((category, index) => (
             <a
               key={category.id}
               href={category.href}
@@ -842,12 +843,13 @@ const VeneerTypes = () => {
               <div className="w-full aspect-square overflow-hidden bg-wood-medium/10 border border-wood-light/10 mb-4">
                 {category.image ? (
                   <img
-                    src={category.image}
+                    src={thumbnailUrlFor(category.image)}
                     alt={category.title}
                     width={800}
                     height={800}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                    loading="lazy"
+                    loading={index < 6 ? 'eager' : 'lazy'}
+                    fetchPriority={index < 6 ? 'low' : undefined}
                     decoding="async"
                     referrerPolicy="no-referrer"
                   />

@@ -7,6 +7,7 @@ import { EnquiryDialog } from '@/components/EnquiryDialog';
 import {
   fetchCatalogCategories,
   fetchCatalogProducts,
+  getInitialCatalogCategories,
   type CatalogCategory,
   type CatalogProduct,
 } from './catalog/api';
@@ -139,7 +140,7 @@ function CatalogueCard({
 export default function Catalogue() {
   const [inventoryItems, setInventoryItems] = useState<CatalogueItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [categories, setCategories] = useState<CatalogCategory[]>([]);
+  const [categories, setCategories] = useState<CatalogCategory[]>(() => getInitialCatalogCategories());
   const [selectedItem, setSelectedItem] = useState<CatalogueItem | null>(null);
   const [activeImage, setActiveImage] = useState<string | null>(null);
   // Veneer-type filter, shareable via /catalogue?type=teak
@@ -206,10 +207,10 @@ export default function Catalogue() {
       });
     fetchCatalogCategories()
       .then((list) => {
-        if (!cancelled) setCategories(list);
+        if (!cancelled && list.length > 0) setCategories(list);
       })
       .catch(() => {
-        if (!cancelled) setCategories([]);
+        // Keep seeded/cached categories if the API fails.
       });
     return () => {
       cancelled = true;

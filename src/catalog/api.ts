@@ -5,6 +5,7 @@
 
 import type { Attribution } from '../attribution';
 import { resolveCategoryImage } from './categoryFallbackImages';
+import { DEFAULT_CATALOG_CATEGORIES } from './defaultCategories';
 
 const API_URL = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/$/, '');
 
@@ -54,13 +55,47 @@ function getJson<T>(path: string): Promise<T> {
   return pending as Promise<T>;
 }
 
+const CATEGORIES_CACHE_KEY = 'mbros.catalog.categories.v1';
+
+function normalizeCategories(list: CatalogCategory[]): CatalogCategory[] {
+  return list.map((category) => ({
+    ...category,
+    image: resolveCategoryImage(category.id, category.image),
+  }));
+}
+
+/**
+ * Synchronous initial categories for instant first paint: reads the last
+ * persisted API snapshot from localStorage when available and falls back to
+ * the bundled category seed so sections never wait for Cloud Run cold starts.
+ */
+export function getInitialCatalogCategories(): CatalogCategory[] {
+  try {
+    const raw = window.localStorage.getItem(CATEGORIES_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return normalizeCategories(parsed as CatalogCategory[]);
+      }
+    }
+  } catch {
+    // Ignore storage/parse errors (private browsing, quota, malformed cache).
+  }
+  return DEFAULT_CATALOG_CATEGORIES;
+}
+
 export function fetchCatalogCategories(): Promise<CatalogCategory[]> {
-  return getJson<{ categories?: CatalogCategory[] }>('/public/catalog/categories').then((data) =>
-    (data.categories ?? []).map((category) => ({
-      ...category,
-      image: resolveCategoryImage(category.id, category.image),
-    }))
-  );
+  return getJson<{ categories?: CatalogCategory[] }>('/public/catalog/categories').then((data) => {
+    const list = normalizeCategories(data.categories ?? []);
+    if (list.length > 0) {
+      try {
+        window.localStorage.setItem(CATEGORIES_CACHE_KEY, JSON.stringify(list));
+      } catch {
+        // Ignore storage write errors.
+      }
+    }
+    return list;
+  });
 }
 
 export function fetchCatalogProducts(category?: string): Promise<CatalogProduct[]> {

@@ -8,6 +8,9 @@
 // product card grids and hero images should keep the full-quality URL the
 // API already returns (capped at 2000px / WebP quality 88 server-side).
 export function thumbnailUrlFor(url: string): string {
+  if (!/^https:\/\/assets\.mbrosveneers\.com\//i.test(url) || url.includes('-thumb.')) {
+    return url;
+  }
   const lastDot = url.lastIndexOf('.');
   const lastSlash = url.lastIndexOf('/');
   if (lastDot === -1 || lastDot < lastSlash) return url;

@@ -8,6 +8,7 @@ import { applyCategorySeo } from './content/seo';
 import {
   fetchCatalogCategories,
   fetchCatalogProducts,
+  getInitialCatalogCategories,
   type CatalogCategory,
   type CatalogProduct,
 } from './catalog/api';
@@ -42,17 +43,21 @@ type CategoryPageConfig = {
 export default function VeneerCategoryPage({ slug }: { slug: string }) {
   const settings = SITE_SETTINGS;
 
-  const [categories, setCategories] = useState<CatalogCategory[] | null>(null);
+  const [categories, setCategories] = useState<CatalogCategory[]>(() => getInitialCatalogCategories());
+  const [hasResolvedLiveCategories, setHasResolvedLiveCategories] = useState(false);
   const [products, setProducts] = useState<CatalogProduct[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     fetchCatalogCategories()
       .then((list) => {
-        if (!cancelled) setCategories(list);
+        if (!cancelled && list.length > 0) setCategories(list);
       })
       .catch(() => {
-        if (!cancelled) setCategories([]);
+        // Keep seeded/cached categories if the API fails.
+      })
+      .finally(() => {
+        if (!cancelled) setHasResolvedLiveCategories(true);
       });
     fetchCatalogProducts(slug)
       .then((list) => {
@@ -66,7 +71,7 @@ export default function VeneerCategoryPage({ slug }: { slug: string }) {
     };
   }, [slug]);
 
-  const category = categories?.find((entry) => entry.id === slug);
+  const category = categories.find((entry) => entry.id === slug);
 
   // Assemble the page config from the catalogue category.
   const config: CategoryPageConfig | null = useMemo(() => {
@@ -88,9 +93,10 @@ export default function VeneerCategoryPage({ slug }: { slug: string }) {
     window.scrollTo(0, 0);
   }, [config]);
 
-  // Unknown slug (categories loaded, no CMS page either) → gentle dead end.
+  // Unknown slug (wait for live categories before showing 404 in case a new
+  // category was just added in the CMS).
   if (!config) {
-    if (categories === null) return <div className="min-h-screen bg-wood-dark" />;
+    if (!hasResolvedLiveCategories) return <div className="min-h-screen bg-wood-dark" />;
     return (
       <div className="min-h-screen bg-wood-dark text-wood-cream font-sans flex items-center">
         <div className="container mx-auto px-6 text-center">
