@@ -10,6 +10,7 @@ const navigate = (path: string) => {
 };
 
 const EFFECTIVE_DATE = 'August 1, 2026';
+const PRIVACY_EFFECTIVE_DATE = 'December 17, 2026';
 
 function useLegalSeo(title: string, canonical: string) {
   useEffect(() => {
@@ -90,7 +91,7 @@ export function PrivacyPolicyPage() {
     <LegalLayout
       eyebrow="Legal"
       title="Privacy Policy"
-      intro={`Effective ${EFFECTIVE_DATE}. This policy explains how M Bros Veneers ("we", "us") collects, uses, and protects information across mbrosveneers.com and the M Bros Veneers Showroom app.`}
+      intro={`Effective ${PRIVACY_EFFECTIVE_DATE}. This policy explains how M Bros Veneers ("we", "us") collects, uses, and protects information across mbrosveneers.com and the M Bros Veneers Showroom app.`}
     >
       <Section id="who-we-are" title="Who we are">
         <p>
@@ -106,6 +107,7 @@ export function PrivacyPolicyPage() {
           <li><strong>Sign-in method details</strong> — accounts are invitation-only, and you sign in using one of: <strong>Google Sign-In</strong> (in which case Google shares your name, email address, and profile picture with us), an email address and password, a <strong>phone number with a one-time password (OTP)</strong> sent by SMS, or a one-time invitation link sent to your email address.</li>
           <li><strong>Contact information</strong> — details you submit through the website enquiry form or provide to our showroom staff.</li>
           <li><strong>Business and project records</strong> — leads, selection slips, quotations, orders, referrals, and Design Partner statements created in the course of doing business with us.</li>
+          <li><strong>Payout details</strong> — Design Partners who want to encash reward points give us a UPI ID, or a bank account holder name, account number and IFSC code, and may also give their PAN for tax (TDS) purposes. These are visible to the partner and to authorised showroom personnel who handle payouts.</li>
           <li><strong>Photos and videos</strong> — inventory and product images captured by staff, room photographs uploaded by Design Partners for the veneer visualiser, and any samples or reference images shared with us.</li>
           <li><strong>Device and push notification tokens</strong> — used to deliver in-app and push notifications (e.g. quote updates, sample reminders) to staff and Design Partner devices.</li>
           <li><strong>Connected Instagram/Facebook account data</strong> — when a staff member links our business Facebook Page and Instagram Business account via Facebook Login, we receive the Page/Instagram account ID, name, profile picture, and an access token, as described below.</li>
@@ -139,6 +141,8 @@ export function PrivacyPolicyPage() {
           <li>Operate the showroom CRM: manage inventory, leads, quotations, selection slips, and Design Partner referrals.</li>
           <li>Respond to enquiries submitted through the website or app.</li>
           <li>Send transactional notifications (selection slip summaries, quotation updates, sample due-back reminders, restock alerts) via push notification, WhatsApp, or email.</li>
+          <li>Pay Design Partner rewards and meet the related tax obligations.</li>
+          <li>Create AI-generated veneer previews, and draft captions for our product posts.</li>
           <li>Maintain the security of accounts and detect misuse.</li>
           <li>Meet our accounting, GST, and other statutory obligations as a registered business in India.</li>
         </ul>
@@ -170,6 +174,7 @@ export function PrivacyPolicyPage() {
           <li><strong>Google Sign-In</strong> — used only to verify the identity of an already-invited account. We receive your name, email address, and profile picture from Google; we never receive your Google password.</li>
           <li><strong>Google Analytics</strong> — aggregate website usage statistics, on this website only. Not used on the Showroom app.</li>
           <li><strong>Google Cloud Run</strong> — hosting for our backend API.</li>
+          <li><strong>Google Gemini API</strong> — AI image and text generation. To create a veneer preview we send it the product photo and, when a Design Partner uses the in-room visualiser, their room photo and the description of where to apply the veneer. When staff draft a caption for a product post, we send the product details and photo.</li>
           <li><strong>Cloudflare</strong> — website hosting and Turnstile, the anti-spam check on our enquiry forms.</li>
           <li><strong>Cloudflare R2</strong> — storage for product photos and media.</li>
           <li><strong>Meta (WhatsApp Cloud API, Instagram/Facebook Graph API)</strong> — used only for staff-initiated customer notifications and social media posting from business-owned accounts; customer data is not shared with Meta for advertising purposes.</li>
