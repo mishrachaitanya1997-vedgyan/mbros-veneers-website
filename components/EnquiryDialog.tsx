@@ -22,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import emailjs from '@emailjs/browser';
 import { TurnstileWidget } from '@/components/TurnstileWidget';
 import { submitPublicLead } from '@/src/catalog/api';
 import { getAttribution } from '@/src/attribution';
@@ -90,17 +89,6 @@ export function EnquiryDialog({ children, defaultMessage = "" }: EnquiryDialogPr
         attribution: getAttribution(),
       });
       trackEvent('generate_lead', { form: 'product_enquiry' });
-      await emailjs.send(
-        'service_cgxlu6r',
-        'template_5i87ik5',
-        {
-          name: values.name,
-          email: values.email,
-          subject: values.subject,
-          message: values.message,
-        },
-        'NPtOCVI7yLpyBNURh'
-      );
       setSubmitStatus({ type: 'success', message: 'Message sent! We will get back to you soon.' });
       form.reset();
     } catch (error) {

@@ -47,7 +47,6 @@ import {
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import emailjs from '@emailjs/browser';
 import { SITE_SETTINGS } from './content/siteSettings';
 import { applySiteStructuredData } from './content/seo';
 import { fetchCatalogCategories, getInitialCatalogCategories, type CatalogCategory } from './catalog/api';
@@ -228,17 +227,6 @@ const AppointmentDialog = ({ children }: { children: React.ReactElement }) => {
         attribution: getAttribution(),
       });
       trackEvent('generate_lead', { form: 'appointment' });
-      await emailjs.send(
-        'service_cgxlu6r',
-        'template_fppwhse',
-        {
-          name: values.name,
-          email: values.email,
-          phone: values.phone,
-          preferred_date: values.date,
-        },
-        'NPtOCVI7yLpyBNURh'
-      );
       setSubmitStatus({ type: 'success', message: 'Appointment request sent! We will contact you shortly.' });
       form.reset();
     } catch (error) {
@@ -1167,17 +1155,6 @@ const ContactSection = () => {
         attribution: getAttribution(),
       });
       trackEvent('generate_lead', { form: 'contact' });
-      await emailjs.send(
-        'service_cgxlu6r',
-        'template_5i87ik5',
-        {
-          name: values.name,
-          email: values.email,
-          subject: values.subject,
-          message: values.message,
-        },
-        'NPtOCVI7yLpyBNURh'
-      );
       setSubmitStatus({ type: 'success', message: 'Message sent! We will get back to you soon.' });
       form.reset();
     } catch (error) {
