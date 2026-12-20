@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, ArrowLeft, Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EnquiryDialog } from '@/components/EnquiryDialog';
+import { PolishCompare, PolishHoverImage } from '@/components/PolishCompare';
 import {
   fetchCatalogCategories,
   fetchCatalogProducts,
@@ -11,7 +12,7 @@ import {
   type CatalogCategory,
   type CatalogProduct,
 } from './catalog/api';
-import { thumbnailUrlFor } from './catalog/imageUrl';
+import { isPolishedRender, polishedUrlFor, thumbnailUrlFor } from './catalog/imageUrl';
 
 // Shared SPA navigate helper (mirrors App.tsx)
 const navigate = (path: string) => {
@@ -30,6 +31,7 @@ type CatalogueItem = {
   catalogueCategoryId?: string | null;
   priceLabel?: string;
   stockLabel?: string;
+  polishPreview?: boolean;
 };
 
 const FALLBACK_DESCRIPTION =
@@ -65,7 +67,37 @@ export function toCatalogueItem(product: CatalogProduct, index: number): Catalog
     stockLabel: typeof product.availableQuantity === 'number'
       ? `${Math.round(product.availableQuantity)} sheets available`
       : undefined,
+    polishPreview: product.polishPreview === true,
   };
+}
+
+/** After-polish sibling of `url`, only for items whose category has polish preview on. */
+export function polishedUrlForItem(item: CatalogueItem, url: string): string | null {
+  return item.polishPreview ? polishedUrlFor(url) : null;
+}
+
+const SPLIT_THUMB_HAIRLINE = 'absolute inset-y-0 left-1/2 w-px bg-white/80';
+
+/** Thumbnail for a compare photo: left half raw, right half polished. */
+function SplitThumb({ url, polishedUrl }: { url: string; polishedUrl: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <>
+      <img src={thumbnailUrlFor(url)} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+      {!failed && (
+        <>
+          <img
+            src={thumbnailUrlFor(polishedUrl)}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover [clip-path:inset(0_0_0_50%)]"
+            referrerPolicy="no-referrer"
+            onError={() => setFailed(true)}
+          />
+          <span className={SPLIT_THUMB_HAIRLINE} aria-hidden="true" />
+        </>
+      )}
+    </>
+  );
 }
 
 /** Category title for an item's `catalogueCategoryId`, e.g. "Recon Veneer". */
@@ -86,6 +118,10 @@ function CatalogueCard({
   categoryLabel?: string;
   onSelect: () => void;
 }) {
+  const polishedUrl = polishedUrlForItem(item, item.image);
+  // Mount the polished image only once a mouse first hovers the card, so
+  // off-screen and touch-only cards never download it.
+  const [armed, setArmed] = useState(false);
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -94,6 +130,7 @@ function CatalogueCard({
       viewport={{ once: true, margin: '-30px' }}
       className="group cursor-pointer flex flex-col"
       onClick={onSelect}
+      onPointerEnter={polishedUrl && !armed ? (e) => e.pointerType === 'mouse' && setArmed(true) : undefined}
     >
       <div className="relative w-full aspect-[4/3] md:aspect-square overflow-hidden mb-6 bg-black">
         <motion.img
@@ -105,6 +142,12 @@ function CatalogueCard({
           decoding="async"
           referrerPolicy="no-referrer"
         />
+        {polishedUrl && armed && (
+          <PolishHoverImage
+            src={polishedUrl}
+            className="absolute inset-0 w-full h-full object-cover transition-[transform,opacity] duration-[1.5s,900ms] ease-out delay-[0ms,250ms] group-hover:scale-110 opacity-0 group-hover:opacity-100"
+          />
+        )}
 
         {/* Overlay grading */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
@@ -118,7 +161,14 @@ function CatalogueCard({
 
         {/* Subtle category label overlaid on the image (falls back to the tag). */}
         <div className="absolute bottom-4 left-4 text-white/70 text-[9px] uppercase tracking-[0.3em] font-light drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-          {categoryLabel ?? item.tag}
+          <span className={polishedUrl ? 'transition-opacity duration-500 group-hover:opacity-0' : undefined}>
+            {categoryLabel ?? item.tag}
+          </span>
+          {polishedUrl && (
+            <span className="absolute left-0 top-0 whitespace-nowrap text-gold opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-200">
+              After polish
+            </span>
+          )}
         </div>
       </div>
 
@@ -225,6 +275,57 @@ export default function Catalogue() {
     }
     return () => { document.body.style.overflow = 'unset'; };
   }, [selectedItem]);
+
+  // Lightbox stage: the compare slider for a polishable sheet photo; otherwise
+  // the plain image (with a note on already-polished room renders). The
+  // layoutId sits on a wrapper so the card-to-lightbox transition still works.
+  let stage: React.ReactNode = null;
+  let showPolishNote = false;
+  if (selectedItem) {
+    const currentImage = activeImage ?? selectedItem.image;
+    const polishedCurrent = polishedUrlForItem(selectedItem, currentImage);
+    const layoutId = `catalogue-img-${selectedItem.id}`;
+    showPolishNote =
+      selectedItem.imageUrls.some((url) => polishedUrlForItem(selectedItem, url) !== null) ||
+      (selectedItem.polishPreview === true && selectedItem.imageUrls.some(isPolishedRender));
+    if (polishedCurrent) {
+      stage = (
+        <motion.div layoutId={layoutId} className="max-w-full max-h-full flex items-center justify-center">
+          <PolishCompare
+            key={polishedCurrent}
+            rawSrc={currentImage}
+            polishedSrc={polishedCurrent}
+            alt={selectedItem.title}
+            imgClassName="max-h-[calc(64vh-11rem)] md:max-h-[calc(85vh-10rem)] w-auto max-w-full shadow-2xl"
+          />
+        </motion.div>
+      );
+    } else if (isPolishedRender(currentImage)) {
+      stage = (
+        <motion.div layoutId={layoutId} className="relative max-w-full max-h-full flex items-center justify-center">
+          <img
+            src={currentImage}
+            alt={selectedItem.title}
+            className="max-w-full max-h-full object-contain shadow-2xl"
+            referrerPolicy="no-referrer"
+          />
+          <span className="absolute bottom-3 left-3 text-[9px] uppercase tracking-[0.3em] text-white/80 bg-black/40 backdrop-blur-md border border-white/10 px-2.5 py-1.5">
+            Room view · shown after polish
+          </span>
+        </motion.div>
+      );
+    } else {
+      stage = (
+        <motion.img
+          layoutId={layoutId}
+          src={currentImage}
+          alt={selectedItem.title}
+          className="max-w-full max-h-full object-contain shadow-2xl"
+          referrerPolicy="no-referrer"
+        />
+      );
+    }
+  }
 
   return (
     <div className="min-h-screen bg-wood-dark text-wood-cream selection:bg-gold selection:text-wood-dark font-sans relative overflow-hidden pt-24 pb-32">
@@ -386,7 +487,7 @@ export default function Catalogue() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="relative w-full max-w-6xl flex flex-col md:flex-row bg-[#0A0A0A] border border-white/10 shadow-2xl overflow-hidden z-10 max-h-[90vh]"
+              className="relative w-full max-w-6xl flex flex-col md:flex-row bg-[#0A0A0A] border border-white/10 shadow-2xl overflow-y-auto md:overflow-hidden z-10 max-h-[92vh] [scrollbar-width:thin] [scrollbar-color:#5d4037_transparent]"
             >
               <button 
                 onClick={() => setSelectedItem(null)}
@@ -395,26 +496,27 @@ export default function Catalogue() {
                 <X className="w-6 h-6 group-hover:rotate-90 transition-transform duration-500" />
               </button>
 
-              <div className="w-full md:w-[65%] h-[50vh] md:h-[85vh] relative flex items-center justify-center p-4 md:p-8 bg-black">
-                <motion.img 
-                  layoutId={`catalogue-img-${selectedItem.id}`}
-                  src={activeImage ?? selectedItem.image}
-                  alt={selectedItem.title} 
-                  className="max-w-full max-h-full object-contain shadow-2xl"
-                  referrerPolicy="no-referrer"
-                />
+              <div className="w-full md:w-[65%] h-[64vh] md:h-[85vh] relative flex items-center justify-center px-4 pt-20 pb-24 md:p-8 md:pb-28 bg-black">
+                {stage}
                 {selectedItem.imageUrls.length > 1 && (
                   <div className="absolute left-4 right-4 bottom-4 flex gap-3 overflow-x-auto py-2">
-                    {selectedItem.imageUrls.map((url) => (
-                      <button
-                        key={url}
-                        type="button"
-                        onClick={() => setActiveImage(url)}
-                        className={`h-16 w-16 shrink-0 overflow-hidden border ${url === (activeImage ?? selectedItem.image) ? 'border-gold' : 'border-white/20'} bg-black`}
-                      >
-                        <img src={thumbnailUrlFor(url)} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-                      </button>
-                    ))}
+                    {selectedItem.imageUrls.map((url) => {
+                      const polishedThumb = polishedUrlForItem(selectedItem, url);
+                      return (
+                        <button
+                          key={url}
+                          type="button"
+                          onClick={() => setActiveImage(url)}
+                          className={`relative h-16 w-16 shrink-0 overflow-hidden border ${url === (activeImage ?? selectedItem.image) ? 'border-gold' : 'border-white/20'} bg-black`}
+                        >
+                          {polishedThumb ? (
+                            <SplitThumb url={url} polishedUrl={polishedThumb} />
+                          ) : (
+                            <img src={thumbnailUrlFor(url)} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -450,6 +552,11 @@ export default function Catalogue() {
                       Request Pricing
                   </Button>
                 </EnquiryDialog>
+                {showPolishNote && (
+                  <p className="mt-5 text-[11px] leading-relaxed text-wood-light/60">
+                    After-polish view is a guide. The final shade depends on the polish and finish used.
+                  </p>
+                )}
               </div>
             </motion.div>
           </motion.div>

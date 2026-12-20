@@ -16,3 +16,26 @@ export function thumbnailUrlFor(url: string): string {
   if (lastDot === -1 || lastDot < lastSlash) return url;
   return `${url.slice(0, lastDot)}-thumb${url.slice(lastDot)}`;
 }
+
+// Derives the after-polish sibling URL (insert `-polished-v1` before the
+// extension), mirroring the MONE API's polished-variant naming. Returns null
+// when the image has no polished sibling: not an assets-host URL, already a
+// polished/thumbnail variant, or not a polishable sheet photo (a `lot-source`
+// upload, or a `lot-render` ending `-clean.webp`). Pure string transform.
+export function polishedUrlFor(url: string): string | null {
+  if (!/^https:\/\/assets\.mbrosveneers\.com\//i.test(url)) return null;
+  if (url.includes('-polished-') || url.includes('-thumb.')) return null;
+  const polishable =
+    url.includes('/lot-source/') || (url.includes('/lot-render/') && url.endsWith('-clean.webp'));
+  if (!polishable) return null;
+  const lastDot = url.lastIndexOf('.');
+  const lastSlash = url.lastIndexOf('/');
+  if (lastDot === -1 || lastDot < lastSlash) return null;
+  return `${url.slice(0, lastDot)}-polished-v1${url.slice(lastDot)}`;
+}
+
+// True for a generated room render that is already shown after polish
+// (`...-p1.webp` under `lot-render`); the lightbox tags these.
+export function isPolishedRender(url: string): boolean {
+  return url.includes('/lot-render/') && url.endsWith('-p1.webp');
+}

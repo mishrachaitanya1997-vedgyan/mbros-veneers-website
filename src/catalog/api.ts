@@ -36,6 +36,7 @@ export type CatalogProduct = {
   lengthM?: number | null;
   widthM?: number | null;
   deliveryEtaDays?: string;
+  polishPreview?: boolean;
 };
 
 // One in-flight/settled promise per path — the API's own 60s cache handles

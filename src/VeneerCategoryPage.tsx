@@ -12,13 +12,47 @@ import {
   type CatalogCategory,
   type CatalogProduct,
 } from './catalog/api';
-import { toCatalogueItem } from './Catalogue';
+import { polishedUrlForItem, toCatalogueItem } from './Catalogue';
+import { PolishHoverImage } from '@/components/PolishCompare';
 
 // Shared SPA navigate helper (mirrors App.tsx / Catalogue.tsx)
 const navigate = (path: string) => {
   window.history.pushState({}, '', path);
   window.dispatchEvent(new PopStateEvent('popstate'));
 };
+
+type LiveItem = NonNullable<ReturnType<typeof toCatalogueItem>>;
+
+/** Card photo; shows the after-polish image on mouse hover for polish-preview categories. */
+function CategoryCardImage({ item }: { item: LiveItem }) {
+  const polishedUrl = polishedUrlForItem(item, item.image);
+  // Mount the polished image only once a mouse first hovers, so idle cards never download it.
+  const [armed, setArmed] = useState(false);
+  return (
+    <div
+      className="aspect-[4/3] overflow-hidden mb-6 bg-black relative"
+      onPointerEnter={polishedUrl && !armed ? (e) => e.pointerType === 'mouse' && setArmed(true) : undefined}
+    >
+      <img
+        src={item.image}
+        alt={`${item.title} — ${item.tag} wood veneer at M Bros Veneers Nagpur`}
+        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+      />
+      {polishedUrl && armed && (
+        <PolishHoverImage
+          src={polishedUrl}
+          className="absolute inset-0 w-full h-full object-cover transition-[transform,opacity] duration-[700ms,900ms] ease-out delay-[0ms,250ms] group-hover:scale-105 opacity-0 group-hover:opacity-100"
+        />
+      )}
+      <div className="absolute top-4 left-4 bg-black/60 text-gold text-[10px] uppercase tracking-[0.3em] px-3 py-1.5 backdrop-blur-md border border-white/10">
+        {item.tag}
+      </div>
+    </div>
+  );
+}
 
 const FALLBACK_HERO =
   'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/brown%20wood%20textured%20veneer%20with%20light%20colored%20sofa%20in%20the%20foreground.jpeg';
@@ -209,19 +243,7 @@ export default function VeneerCategoryPage({ slug }: { slug: string }) {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {gridItems.map((item, i) => (
                 <div key={i} className="group">
-                  <div className="aspect-[4/3] overflow-hidden mb-6 bg-black relative">
-                    <img
-                      src={item.image}
-                      alt={`${item.title} — ${item.tag} wood veneer at M Bros Veneers Nagpur`}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                    />
-                    <div className="absolute top-4 left-4 bg-black/60 text-gold text-[10px] uppercase tracking-[0.3em] px-3 py-1.5 backdrop-blur-md border border-white/10">
-                      {item.tag}
-                    </div>
-                  </div>
+                  <CategoryCardImage item={item} />
                   <h3 className="text-xl font-serif text-white mb-2">{item.title}</h3>
                   <p className="text-wood-light text-sm font-light">
                     {item.priceLabel ?? 'Contact us for pricing.'}
