@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mockup · After-polish preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300..700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style type="text/tailwindcss">
+  /* Same tokens as src/index.css on the website, so class names port 1:1. */
+  @theme {
+    --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, Arial, sans-serif;
+    --color-wood-dark: #2a1b0a;
+    --color-wood-medium: #5d4037;
+    --color-wood-light: #a1887f;
+    --color-wood-cream: #f5f2ed;
+    --color-gold: #d4af37;
+    /* Showroom app tokens (core/theme/app_colors.dart) for the phone mockup. */
+    --color-app-canvas: #f7f2ea;
+    --color-app-card: #fbf7f0;
+    --color-app-chip: #f2e7d7;
+    --color-app-hairline: #eadfcd;
+    --color-app-espresso: #24170f;
+    --color-app-caramel: #8a5a2b;
+    --color-app-muted: #7a6a5c;
+  }
+</style>
+<style>
+  /* ---------------------------------------------------------------------------
+     PolishCompare — the one new component. Everything visual is driven by a
+     single CSS variable, --pos (0-100, share of the frame showing "as
+     supplied"), so the React port is: useState(pos) -> style={{'--pos': pos}}.
+     --------------------------------------------------------------------------- */
+  .pp { position: relative; display: inline-block; max-width: 100%; user-select: none;
+        -webkit-user-select: none; touch-action: pan-y; outline: none; line-height: 0; }
+  .pp > img { display: block; max-width: 100%; pointer-events: none; }
+  .pp .pp-after { position: absolute; inset: 0; width: 100%; height: 100%;
+                  clip-path: inset(0 0 0 calc(var(--pos) * 1%)); }
+  .pp .pp-line { position: absolute; top: 0; bottom: 0; left: calc(var(--pos) * 1%); width: 1px;
+                 transform: translateX(-0.5px); background: rgba(255,255,255,.85);
+                 box-shadow: 0 0 12px rgba(0,0,0,.35); pointer-events: none; }
+  .pp .pp-handle { position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+                   border-radius: 9999px; border: 1px solid rgba(255,255,255,.7);
+                   background: rgba(10,10,10,.35); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+                   display: flex; align-items: center; justify-content: center; gap: 6px; color: #fff;
+                   box-shadow: 0 6px 24px rgba(0,0,0,.35); transition: transform .3s cubic-bezier(.22,1,.36,1), border-color .3s; }
+  .pp.is-dragging .pp-handle, .pp:focus-visible .pp-handle { transform: scale(1.1); border-color: #d4af37; }
+  .pp .pp-handle svg { width: 10px; height: 10px; }
+  .pp .pp-tag { position: absolute; top: 14px; line-height: 1; padding: 7px 10px; font: 500 9px/1 Inter, sans-serif;
+                letter-spacing: .3em; text-transform: uppercase; color: rgba(255,255,255,.88);
+                background: rgba(0,0,0,.42); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+                border: 1px solid rgba(255,255,255,.1); transition: opacity .35s; cursor: pointer; }
+  .pp .pp-tag-before { left: 14px; }
+  .pp .pp-tag-after  { right: 14px; }
+  .pp .pp-tag-after::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 7px 1px 0;
+                              border-radius: 9999px; background: #d4af37; vertical-align: middle; }
+  .pp .pp-short { display: none; }
+  .pp[data-compact] .pp-full { display: none; }
+  .pp[data-compact] .pp-short { display: inline; }
+  .pp[data-compact] .pp-tag { top: 10px; padding: 6px 8px; letter-spacing: .16em; }
+  .pp[data-compact] .pp-tag-before { left: 10px; } .pp[data-compact] .pp-tag-after { right: 10px; }
+  .pp[data-compact] .pp-handle { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+  .pp[data-hide-before] .pp-tag-before, .pp[data-hide-after] .pp-tag-after { opacity: 0; pointer-events: none; }
+  /* Rounded variant for the app. */
+  .pp.pp-rounded, .pp.pp-rounded > img { border-radius: 14px; overflow: hidden; }
+  .pp.pp-rounded .pp-tag { top: 10px; border-radius: 9999px; padding: 6px 9px; letter-spacing: .18em; }
+  .pp.pp-rounded .pp-tag-before { left: 10px; } .pp.pp-rounded .pp-tag-after { right: 10px; }
+
+  /* Split thumbnail: tells the visitor "this photo has a polish view" without words. */
+  .split-thumb { position: relative; }
+  .split-thumb img + img { position: absolute; inset: 0; clip-path: inset(0 0 0 50%); }
+  .split-thumb::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(255,255,255,.8); }
+
+  .phone-scroll::-webkit-scrollbar { display: none; }
+  @media (prefers-reduced-motion: reduce) { .pp .pp-handle { transition: none; } }
+</style>
+</head>
+<body class="bg-[#0A0A0A] text-white font-sans antialiased overflow-x-hidden">
+
+<!-- Mockup chrome (not part of the product) -->
+<div class="border-b border-white/10 bg-wood-dark/60">
+  <div class="max-w-7xl mx-auto px-6 md:px-12 py-5 flex flex-col md:flex-row md:items-center gap-3 md:gap-10 text-xs text-wood-light">
+    <span class="text-gold uppercase tracking-[0.35em] text-[10px] font-bold shrink-0">Mockup · After-polish preview</span>
+    <span>Hover a card · click it to open · drag the line, use ← →, or tap a label · the phone below is the showroom app's viewer, using the same component.</span>
+  </div>
+</div>
+
+<!-- ======================= WEBSITE · CATALOGUE ======================= -->
+<main class="max-w-7xl mx-auto px-6 md:px-12 pt-16 pb-24">
+  <p class="text-gold uppercase tracking-[0.4em] text-[10px] font-bold mb-4">mbrosveneers.com · Catalogue</p>
+  <h1 class="text-5xl md:text-6xl font-serif tracking-tight mb-14">Natural <span class="italic text-gold">Veneers</span></h1>
+
+  <div id="grid" class="grid grid-cols-1 md:grid-cols-3 gap-x-10 gap-y-16"></div>
+</main>
+
+<!-- ======================= SHOWROOM APP · VIEWER ======================= -->
+<section class="border-t border-white/10 bg-gradient-to-b from-wood-dark/40 to-transparent">
+  <div class="max-w-7xl mx-auto px-6 md:px-12 py-20 grid md:grid-cols-[1fr_auto] gap-14 items-center">
+    <div class="max-w-md">
+      <p class="text-gold uppercase tracking-[0.4em] text-[10px] font-bold mb-4">Showroom app · Catalogue viewer</p>
+      <h2 class="text-4xl font-serif mb-6">Same idea, in the <span class="italic text-gold">customer's hand</span></h2>
+      <ul class="space-y-3 text-sm text-wood-light font-light leading-relaxed">
+        <li>The sheet photo opens <em>as supplied</em>, then the line glides in once to show the polished half.</li>
+        <li>Swiping still moves between photos. Only a drag that starts on the line moves the line, and a tap anywhere sets it.</li>
+        <li>The thumbnail for the sheet photo is split in half, so it's clear which photo can be compared.</li>
+        <li>Room views carry one small note: <em>shown after polish</em>.</li>
+      </ul>
+    </div>
+
+    <div class="mx-auto w-[min(390px,100%)] h-[800px] rounded-[48px] border-[10px] border-[#151515] bg-app-canvas text-app-espresso shadow-[0_40px_120px_rgba(0,0,0,.6)] overflow-hidden flex flex-col">
+      <div class="bg-app-espresso text-white px-5 pt-10 pb-4 flex items-center gap-4">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        <span class="font-semibold text-[17px] truncate">Teak Burmese</span>
+      </div>
+      <div class="phone-scroll flex-1 overflow-y-auto px-4 pt-4 pb-8" style="scrollbar-width:none">
+        <div class="relative">
+          <div id="phone-pages" class="phone-scroll flex overflow-x-auto snap-x snap-mandatory rounded-[14px]" style="scrollbar-width:none"></div>
+          <span id="phone-counter" class="absolute right-3 bottom-3 text-[11px] font-semibold text-white bg-black/55 rounded-full px-2.5 py-1">1 / 3</span>
+        </div>
+        <div id="phone-thumbs" class="mt-2.5 flex gap-2"></div>
+        <h3 class="mt-6 text-[22px] font-bold leading-tight">Teak Burmese</h3>
+        <p class="mt-1.5 text-sm text-app-muted">Golden Teak · Lot MB-1260/25 · 8 × 4 ft</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <span class="text-xs font-semibold bg-app-chip rounded-full px-3 py-1.5">Natural veneer</span>
+          <span class="text-xs font-semibold bg-app-chip rounded-full px-3 py-1.5">In stock</span>
+        </div>
+        <p class="mt-5 text-[12px] leading-relaxed text-app-muted">After-polish view is a guide. The final shade depends on the polish and finish used.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= PRODUCT LIGHTBOX (website) ======================= -->
+<div id="lightbox" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 md:p-8 opacity-0 transition-opacity duration-400">
+  <div data-close class="absolute inset-0 bg-black/95 backdrop-blur-3xl cursor-zoom-out"></div>
+  <div class="relative w-full max-w-6xl flex flex-col md:flex-row bg-[#0A0A0A] border border-white/10 shadow-2xl overflow-y-auto md:overflow-hidden z-10 max-h-[92vh]" style="scrollbar-width:thin;scrollbar-color:#5d4037 transparent">
+    <button data-close class="absolute top-4 right-4 z-20 w-12 h-12 bg-black/40 hover:bg-black/60 backdrop-blur-md flex items-center justify-center text-white transition-all rounded-full group outline-none border border-white/10" aria-label="Close">
+      <svg viewBox="0 0 24 24" class="w-6 h-6 group-hover:rotate-90 transition-transform duration-500" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+
+    <div class="w-full md:w-[65%] h-[64vh] md:h-[85vh] relative flex items-center justify-center px-4 pt-20 pb-24 md:p-8 md:pb-28 bg-black">
+      <div id="lb-stage" class="max-w-full max-h-full flex items-center justify-center"></div>
+      <div id="lb-thumbs" class="absolute left-4 right-4 bottom-4 flex gap-3 overflow-x-auto py-2"></div>
+    </div>
+
+    <div class="w-full md:w-[35%] p-8 md:p-12 flex flex-col justify-center bg-[#0A0A0A] relative shrink-0">
+      <div class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-gold/40 to-transparent"></div>
+      <span id="lb-tag" class="text-gold uppercase tracking-[0.4em] text-[10px] font-bold mb-4 block"></span>
+      <h3 id="lb-title" class="text-3xl md:text-5xl font-serif text-white mb-6 tracking-tight leading-tight"></h3>
+      <div class="w-12 h-[1px] bg-white/20 mb-8"></div>
+      <p class="text-wood-light text-sm md:text-base font-light leading-relaxed mb-10">Part of our exclusive showroom collection, renowned for depth of texture and presence in luxury architectural spaces. Hand-selected for grain quality and aesthetic clarity.</p>
+      <div id="lb-meta" class="space-y-2 text-sm text-wood-medium mb-8"></div>
+      <button class="w-full bg-gold text-wood-dark hover:bg-white transition-all duration-300 py-4 uppercase tracking-[0.2em] text-sm font-bold">Request Pricing</button>
+      <p id="lb-note" class="mt-5 text-[11px] leading-relaxed text-wood-light/60">After-polish view is a guide. The final shade depends on the polish and finish used.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =============================================================================
+   PolishCompare (framework-free reference implementation)
+   - pos: 0..100 = share of the frame showing the photo "as supplied" (left).
+   - Intro: starts at 100 (all as supplied) and glides to 50 once, so the
+     customer sees the sheet first and then the polish reveal (decision A).
+   - dragFromHandleOnly: inside a swipeable gallery (the app) only a drag that
+     starts near the line moves it, so swiping between photos keeps working.
+   ============================================================================= */
+const CHEVRONS =
+  '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6.5 1.5L3 5l3.5 3.5"/></svg>' +
+  '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 1.5L7 5 3.5 8.5"/></svg>';
+
+function PolishCompare({ raw, polished, alt, imgClass = '', rounded = false, dragFromHandleOnly = false, intro = true }) {
+  const root = document.createElement('div');
+  root.className = 'pp' + (rounded ? ' pp-rounded' : '');
+  root.tabIndex = 0;
+  root.setAttribute('role', 'slider');
+  root.setAttribute('aria-label', 'Compare as supplied and after polish');
+  root.setAttribute('aria-valuemin', '0');
+  root.setAttribute('aria-valuemax', '100');
+  root.innerHTML =
+    `<img class="pp-before ${imgClass}" src="${raw}" alt="${alt} — as supplied" draggable="false">` +
+    `<img class="pp-after" src="${polished}" alt="${alt} — after polish (indicative)" draggable="false">` +
+    `<div class="pp-line"><div class="pp-handle">${CHEVRONS}</div></div>` +
+    `<span class="pp-tag pp-tag-before" data-go="100"><span class="pp-full">As supplied</span><span class="pp-short">Raw</span></span>` +
+    `<span class="pp-tag pp-tag-after" data-go="0"><span class="pp-full">After polish</span><span class="pp-short">Polished</span></span>`;
+
+  let pos = 100, anim = 0;
+  const set = (p) => {
+    pos = Math.max(0, Math.min(100, p));
+    root.style.setProperty('--pos', pos);
+    root.setAttribute('aria-valuenow', String(Math.round(100 - pos)));
+    root.setAttribute('aria-valuetext', `${Math.round(100 - pos)}% after polish`);
+    root.toggleAttribute('data-hide-before', pos < 18);
+    root.toggleAttribute('data-hide-after', pos > 82);
+  };
+  const ease = (t) => 1 - Math.pow(1 - t, 4);
+  const glideTo = (target, ms = 900) => {
+    cancelAnimationFrame(anim);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return set(target);
+    const from = pos, t0 = performance.now();
+    const step = (now) => { const t = Math.min(1, (now - t0) / ms); set(from + (target - from) * ease(t)); if (t < 1) anim = requestAnimationFrame(step); };
+    anim = requestAnimationFrame(step);
+  };
+  const fromEvent = (e) => { const r = root.getBoundingClientRect(); return ((e.clientX - r.left) / r.width) * 100; };
+
+  let dragging = false, startX = 0, moved = false;
+  root.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('[data-go]')) return;
+    const nearLine = Math.abs(fromEvent(e) - pos) / 100 * root.getBoundingClientRect().width < 32;
+    startX = e.clientX; moved = false;
+    if (dragFromHandleOnly && !nearLine) return; // let the gallery swipe; a plain tap is handled on pointerup
+    dragging = true; cancelAnimationFrame(anim);
+    root.classList.add('is-dragging'); root.setPointerCapture(e.pointerId);
+    if (!dragFromHandleOnly) set(fromEvent(e));
+  });
+  root.addEventListener('pointermove', (e) => {
+    if (Math.abs(e.clientX - startX) > 6) moved = true;
+    if (dragging) { e.preventDefault(); set(fromEvent(e)); }
+  });
+  const end = (e) => {
+    if (!dragging && dragFromHandleOnly && !moved && e.type === 'pointerup' && !e.target.closest('[data-go]')) glideTo(fromEvent(e), 450);
+    dragging = false; root.classList.remove('is-dragging');
+  };
+  root.addEventListener('pointerup', end);
+  root.addEventListener('pointercancel', end);
+  root.addEventListener('click', (e) => { const go = e.target.closest('[data-go]'); if (go) glideTo(Number(go.dataset.go), 700); });
+  root.addEventListener('keydown', (e) => {
+    const k = { ArrowLeft: pos + 5, ArrowRight: pos - 5, Home: 100, End: 0 }[e.key];
+    if (k !== undefined) { e.preventDefault(); cancelAnimationFrame(anim); set(k); }
+  });
+
+  // Narrow frames (phones, the app) get short labels so the two never collide.
+  new ResizeObserver(([en]) => root.toggleAttribute('data-compact', en.contentRect.width < 360)).observe(root);
+
+  set(intro ? 100 : 50);
+  if (intro) {
+    // Reveal once, only when the photo has loaded AND is actually on screen.
+    const img = root.querySelector('.pp-before');
+    const loaded = new Promise((r) => (img.complete ? r() : img.addEventListener('load', r, { once: true })));
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((en) => en.isIntersecting)) return;
+      io.disconnect();
+      loaded.then(() => setTimeout(() => { if (pos === 100) glideTo(50, 1400); }, 450));
+    }, { threshold: 0.6 });
+    io.observe(root);
+  }
+  return root;
+}
+
+/* ============================== Demo data ============================== */
+// Real lots from the public catalogue; *-polished.jpg made by the same filter
+// the API would run (lightness ×0.81, colour richness +5, hue unchanged).
+const LOTS = [
+  { id: 'teak', title: 'Teak Burmese', tag: 'Golden Teak', category: 'Natural Veneer', lot: 'MB-1260/25', polish: true,
+    scenes: ['img/teak-scene.jpg', 'img/teak-scene2.jpg'] },
+  { id: 'walnut', title: 'American Walnut 101/162', tag: 'American Walnut', category: 'Natural Veneer', lot: 'AMC-162', price: '₹3,789 / sq m', polish: true, scenes: [] },
+  { id: 'fumed', title: 'Fumed Oak 0188/29', tag: 'Fumed Oak', category: 'Fumed Veneer', lot: '0188/29', polish: true, scenes: [] },
+];
+const raw = (l) => `img/${l.id}-raw.jpg`;
+const pol = (l) => `img/${l.id}-polished.jpg`;
+
+/* ============================== Catalogue card ============================== */
+// Only change to the existing card: a second <img> that fades in on hover, and
+// the small category label swapping to "After polish". Nothing new at rest.
+const grid = document.getElementById('grid');
+LOTS.forEach((l, i) => {
+  const card = document.createElement('div');
+  card.className = 'group cursor-pointer flex flex-col';
+  card.innerHTML = `
+    <div class="relative w-full aspect-[4/3] md:aspect-square overflow-hidden mb-6 bg-black">
+      <img src="${raw(l)}" alt="" class="absolute inset-0 w-full h-full object-cover transition-transform duration-[1.5s] ease-out group-hover:scale-110 opacity-90 group-hover:opacity-100">
+      ${l.polish ? `<img src="${pol(l)}" alt="" class="absolute inset-0 w-full h-full object-cover transition-[transform,opacity] duration-[1.5s,900ms] ease-out delay-[0ms,250ms] group-hover:scale-110 opacity-0 group-hover:opacity-100">` : ''}
+      <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+      <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500 scale-90 group-hover:scale-100">
+        <div class="w-16 h-16 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center border border-white/10 text-white">
+          <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        </div>
+      </div>
+      <div class="absolute bottom-4 left-4 text-[9px] uppercase tracking-[0.3em] font-light drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+        <span class="text-white/70 ${l.polish ? 'group-hover:opacity-0' : ''} transition-opacity duration-500">${l.category}</span>
+        ${l.polish ? '<span class="absolute left-0 top-0 whitespace-nowrap text-gold opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-200">After polish</span>' : ''}
+      </div>
+    </div>
+    <div class="flex flex-col">
+      <span class="text-wood-light text-xs font-serif italic mb-2">No. ${String(i + 1).padStart(2, '0')}</span>
+      <h3 class="text-2xl font-serif text-white tracking-wide group-hover:text-gold transition-colors duration-300">${l.title}</h3>
+      <p class="mt-2 text-xs uppercase tracking-[0.18em] text-wood-medium">${[l.price, 'In stock'].filter(Boolean).join(' | ')}</p>
+    </div>`;
+  card.addEventListener('click', () => openLightbox(l));
+  grid.appendChild(card);
+});
+
+/* ============================== Lightbox ============================== */
+const lb = document.getElementById('lightbox');
+const stage = document.getElementById('lb-stage');
+const thumbs = document.getElementById('lb-thumbs');
+
+function openLightbox(l) {
+  document.getElementById('lb-tag').textContent = l.tag;
+  document.getElementById('lb-title').textContent = l.title;
+  document.getElementById('lb-meta').innerHTML = [`Lot ${l.lot}`, l.price, 'In stock'].filter(Boolean).map((t) => `<div>${t}</div>`).join('');
+  document.getElementById('lb-note').hidden = !l.polish;
+  const items = [{ kind: 'sheet' }, ...l.scenes.map((src) => ({ kind: 'scene', src }))];
+  let active = 0;
+  const show = (idx, intro) => {
+    active = idx;
+    const it = items[idx];
+    stage.innerHTML = '';
+    const imgClass = 'max-h-[calc(64vh-11rem)] md:max-h-[calc(85vh-10rem)] w-auto shadow-2xl';
+    if (it.kind === 'sheet' && l.polish) {
+      stage.appendChild(PolishCompare({ raw: raw(l), polished: pol(l), alt: l.title, imgClass, intro }));
+    } else {
+      const wrap = document.createElement('div');
+      wrap.className = 'relative';
+      wrap.innerHTML = `<img src="${it.src ?? raw(l)}" alt="${l.title}" class="${imgClass} max-w-full block">` +
+        (it.kind === 'scene' ? '<span class="absolute bottom-3 left-3 text-[9px] uppercase tracking-[0.3em] text-white/80 bg-black/40 backdrop-blur-md border border-white/10 px-2.5 py-1.5">Room view · shown after polish</span>' : '');
+      stage.appendChild(wrap);
+    }
+    thumbs.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('border-gold', i === idx); b.classList.toggle('border-white/20', i !== idx); });
+  };
+  thumbs.innerHTML = '';
+  if (items.length > 1) {
+    items.forEach((it, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'h-16 w-16 shrink-0 overflow-hidden border bg-black' + (it.kind === 'sheet' && l.polish ? ' split-thumb' : '');
+      b.innerHTML = it.kind === 'sheet'
+        ? `<img src="${raw(l)}" class="h-full w-full object-cover" alt="">` + (l.polish ? `<img src="${pol(l)}" class="h-full w-full object-cover" alt="">` : '')
+        : `<img src="${it.src}" class="h-full w-full object-cover" alt="">`;
+      b.addEventListener('click', () => show(i, false));
+      thumbs.appendChild(b);
+    });
+  }
+  lb.classList.remove('hidden'); lb.classList.add('flex');
+  requestAnimationFrame(() => lb.classList.remove('opacity-0'));
+  show(0, true);
+}
+lb.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeLightbox(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+function closeLightbox() { lb.classList.add('opacity-0'); setTimeout(() => { lb.classList.add('hidden'); lb.classList.remove('flex'); stage.innerHTML = ''; }, 300); }
+
+/* ============================== Phone (app viewer) ============================== */
+(function phone() {
+  const l = LOTS[0];
+  const pages = document.getElementById('phone-pages');
+  const counter = document.getElementById('phone-counter');
+  const tbar = document.getElementById('phone-thumbs');
+  const items = [{ kind: 'sheet' }, ...l.scenes.map((src) => ({ kind: 'scene', src }))];
+  items.forEach((it) => {
+    const page = document.createElement('div');
+    page.className = 'snap-center shrink-0 w-full aspect-[1/1.1] bg-app-chip flex items-center justify-center overflow-hidden rounded-[14px]';
+    if (it.kind === 'sheet') {
+      page.appendChild(PolishCompare({ raw: raw(l), polished: pol(l), alt: l.title, rounded: true, dragFromHandleOnly: true, imgClass: 'max-h-[379px] w-auto' }));
+    } else {
+      page.innerHTML = `<div class="relative w-full h-full"><img src="${it.src}" class="w-full h-full object-cover" alt="">` +
+        '<span class="absolute left-2.5 bottom-2.5 text-[10px] font-semibold text-white bg-black/50 backdrop-blur rounded-full px-2.5 py-1">Shown after polish</span></div>';
+    }
+    pages.appendChild(page);
+  });
+  items.forEach((it, i) => {
+    const b = document.createElement('button');
+    b.className = 'h-[62px] w-[62px] rounded-[10px] overflow-hidden border-2 ' + (it.kind === 'sheet' ? 'split-thumb ' : '') + (i === 0 ? 'border-app-caramel' : 'border-app-hairline');
+    b.innerHTML = it.kind === 'sheet'
+      ? `<img src="${raw(l)}" class="h-full w-full object-cover" alt=""><img src="${pol(l)}" class="h-full w-full object-cover" alt="">`
+      : `<img src="${it.src}" class="h-full w-full object-cover" alt="">`;
+    b.addEventListener('click', () => pages.scrollTo({ left: i * pages.clientWidth, behavior: 'smooth' }));
+    tbar.appendChild(b);
+  });
+  counter.textContent = `1 / ${items.length}`;
+  pages.addEventListener('scroll', () => {
+    const i = Math.round(pages.scrollLeft / pages.clientWidth);
+    counter.textContent = `${i + 1} / ${items.length}`;
+    [...tbar.children].forEach((b, j) => { b.classList.toggle('border-app-caramel', j === i); b.classList.toggle('border-app-hairline', j !== i); });
+  });
+})();
+</script>
+</body>
+</html>
