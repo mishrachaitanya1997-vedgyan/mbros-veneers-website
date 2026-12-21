@@ -12,8 +12,9 @@ import {
   type CatalogCategory,
   type CatalogProduct,
 } from './catalog/api';
-import { polishedUrlForItem, toCatalogueItem } from './Catalogue';
-import { PolishHoverImage } from '@/components/PolishCompare';
+import { toCatalogueItem } from './Catalogue';
+import { polishedUrlForItem } from './catalog/imageUrl';
+import { PolishHoverImage, usePolishHover } from '@/components/PolishCompare';
 
 // Shared SPA navigate helper (mirrors App.tsx / Catalogue.tsx)
 const navigate = (path: string) => {
@@ -26,12 +27,11 @@ type LiveItem = NonNullable<ReturnType<typeof toCatalogueItem>>;
 /** Card photo; shows the after-polish image on mouse hover for polish-preview categories. */
 function CategoryCardImage({ item }: { item: LiveItem }) {
   const polishedUrl = polishedUrlForItem(item, item.image);
-  // Mount the polished image only once a mouse first hovers, so idle cards never download it.
-  const [armed, setArmed] = useState(false);
+  const hover = usePolishHover(polishedUrl);
   return (
     <div
       className="aspect-[4/3] overflow-hidden mb-6 bg-black relative"
-      onPointerEnter={polishedUrl && !armed ? (e) => e.pointerType === 'mouse' && setArmed(true) : undefined}
+      onPointerEnter={hover.onPointerEnter}
     >
       <img
         src={item.image}
@@ -41,10 +41,11 @@ function CategoryCardImage({ item }: { item: LiveItem }) {
         decoding="async"
         referrerPolicy="no-referrer"
       />
-      {polishedUrl && armed && (
+      {polishedUrl && hover.armed && (
         <PolishHoverImage
           src={polishedUrl}
-          className="absolute inset-0 w-full h-full object-cover transition-[transform,opacity] duration-[700ms,900ms] ease-out delay-[0ms,250ms] group-hover:scale-105 opacity-0 group-hover:opacity-100"
+          className="absolute inset-0 w-full h-full object-cover transition-[transform,opacity] duration-[700ms,900ms] ease-out delay-[0ms,250ms]"
+          hoverClassName="group-hover:scale-105 group-hover:opacity-100"
         />
       )}
       <div className="absolute top-4 left-4 bg-black/60 text-gold text-[10px] uppercase tracking-[0.3em] px-3 py-1.5 backdrop-blur-md border border-white/10">

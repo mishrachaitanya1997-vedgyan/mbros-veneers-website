@@ -34,6 +34,11 @@ export function polishedUrlFor(url: string): string | null {
   return `${url.slice(0, lastDot)}-polished-v1${url.slice(lastDot)}`;
 }
 
+/** After-polish sibling of `url`, only for items whose category has polish preview on. */
+export function polishedUrlForItem(item: { polishPreview?: boolean }, url: string): string | null {
+  return item.polishPreview ? polishedUrlFor(url) : null;
+}
+
 // True for a generated room render that is already shown after polish
 // (`...-p1.webp` under `lot-render`); the lightbox tags these.
 export function isPolishedRender(url: string): boolean {

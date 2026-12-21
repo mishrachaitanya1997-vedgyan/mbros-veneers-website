@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, ArrowLeft, Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EnquiryDialog } from '@/components/EnquiryDialog';
-import { PolishCompare, PolishHoverImage } from '@/components/PolishCompare';
+import { PolishCompare, PolishHoverImage, usePolishHover } from '@/components/PolishCompare';
 import {
   fetchCatalogCategories,
   fetchCatalogProducts,
@@ -12,7 +12,7 @@ import {
   type CatalogCategory,
   type CatalogProduct,
 } from './catalog/api';
-import { isPolishedRender, polishedUrlFor, thumbnailUrlFor } from './catalog/imageUrl';
+import { isPolishedRender, polishedUrlForItem, thumbnailUrlFor } from './catalog/imageUrl';
 
 // Shared SPA navigate helper (mirrors App.tsx)
 const navigate = (path: string) => {
@@ -71,11 +71,6 @@ export function toCatalogueItem(product: CatalogProduct, index: number): Catalog
   };
 }
 
-/** After-polish sibling of `url`, only for items whose category has polish preview on. */
-export function polishedUrlForItem(item: CatalogueItem, url: string): string | null {
-  return item.polishPreview ? polishedUrlFor(url) : null;
-}
-
 const SPLIT_THUMB_HAIRLINE = 'absolute inset-y-0 left-1/2 w-px bg-white/80';
 
 /** Thumbnail for a compare photo: left half raw, right half polished. */
@@ -119,9 +114,7 @@ function CatalogueCard({
   onSelect: () => void;
 }) {
   const polishedUrl = polishedUrlForItem(item, item.image);
-  // Mount the polished image only once a mouse first hovers the card, so
-  // off-screen and touch-only cards never download it.
-  const [armed, setArmed] = useState(false);
+  const hover = usePolishHover(polishedUrl);
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -130,7 +123,7 @@ function CatalogueCard({
       viewport={{ once: true, margin: '-30px' }}
       className="group cursor-pointer flex flex-col"
       onClick={onSelect}
-      onPointerEnter={polishedUrl && !armed ? (e) => e.pointerType === 'mouse' && setArmed(true) : undefined}
+      onPointerEnter={hover.onPointerEnter}
     >
       <div className="relative w-full aspect-[4/3] md:aspect-square overflow-hidden mb-6 bg-black">
         <motion.img
@@ -142,10 +135,11 @@ function CatalogueCard({
           decoding="async"
           referrerPolicy="no-referrer"
         />
-        {polishedUrl && armed && (
+        {polishedUrl && hover.armed && (
           <PolishHoverImage
             src={polishedUrl}
-            className="absolute inset-0 w-full h-full object-cover transition-[transform,opacity] duration-[1.5s,900ms] ease-out delay-[0ms,250ms] group-hover:scale-110 opacity-0 group-hover:opacity-100"
+            className="absolute inset-0 w-full h-full object-cover transition-[transform,opacity] duration-[1.5s,900ms] ease-out delay-[0ms,250ms]"
+            hoverClassName="group-hover:scale-110 group-hover:opacity-100"
           />
         )}
 

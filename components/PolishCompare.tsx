@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const INTRO_GLIDE_MS = 1400;
 const INTRO_DELAY_MS = 450;
 const COMPACT_BELOW_PX = 360;
+const TOUCH_SLOP_PX = 6;
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 4);
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
@@ -35,6 +36,7 @@ export function PolishCompare({
   const posRef = useRef(100);
   const glidedRef = useRef(false);
   const draggingRef = useRef(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [pos, setPosState] = useState(100);
   const [compact, setCompact] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -105,20 +107,48 @@ export function PolishCompare({
     return rect.width > 0 ? ((e.clientX - rect.left) / rect.width) * 100 : posRef.current;
   };
 
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('[data-go]')) return;
-    stopGlide();
+  const beginDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     draggingRef.current = true;
     setDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
     setPos(posFromEvent(e));
   };
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest('[data-go]')) return;
+    stopGlide();
+    if (e.pointerType === 'touch') {
+      // Wait for the gesture: a vertical scroll that starts on the image must not move the line.
+      touchStartRef.current = { x: e.clientX, y: e.clientY };
+      return;
+    }
+    beginDrag(e);
+  };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (draggingRef.current) setPos(posFromEvent(e));
+    if (draggingRef.current) return setPos(posFromEvent(e));
+    const start = touchStartRef.current;
+    if (!start) return;
+    const dx = Math.abs(e.clientX - start.x);
+    const dy = Math.abs(e.clientY - start.y);
+    if (dx > TOUCH_SLOP_PX && dx > dy) {
+      touchStartRef.current = null;
+      beginDrag(e);
+    } else if (dy > TOUCH_SLOP_PX) {
+      touchStartRef.current = null;
+    }
   };
   const endDrag = () => {
     draggingRef.current = false;
     setDragging(false);
+  };
+  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    // A touch that never moved is a tap: jump the line there.
+    if (touchStartRef.current) setPos(posFromEvent(e));
+    touchStartRef.current = null;
+    endDrag();
+  };
+  const onPointerCancel = () => {
+    touchStartRef.current = null;
+    endDrag();
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -151,8 +181,8 @@ export function PolishCompare({
       data-hide-after={pos > 82 ? '' : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
       onKeyDown={onKeyDown}
     >
       <img
@@ -197,21 +227,66 @@ export function PolishCompare({
 }
 
 /**
- * Hover layer for catalogue cards: the polished photo, stacked over the raw one
- * and crossfaded by the parent's `group-hover`. Disappears if it fails to load.
+ * Arms the polished hover layer on the first mouse hover, so off-screen and
+ * touch-only cards never download it. Spread `onPointerEnter` on the card.
  */
-export function PolishHoverImage({ src, className }: { src: string; className: string }) {
+export function usePolishHover(polishedUrl: string | null) {
+  const [armed, setArmed] = useState(false);
+  return {
+    armed: armed && polishedUrl !== null,
+    onPointerEnter:
+      polishedUrl && !armed
+        ? (e: React.PointerEvent) => {
+            if (e.pointerType === 'mouse') setArmed(true);
+          }
+        : undefined,
+  };
+}
+
+/**
+ * Hover layer for catalogue cards: the polished photo, stacked over the raw one
+ * and crossfaded by the parent's `group-hover`. `hoverClassName` is only applied
+ * once the image has loaded and painted at opacity 0, so even the first hover
+ * fades in instead of popping. Disappears if it fails to load.
+ */
+export function PolishHoverImage({
+  src,
+  className,
+  hoverClassName,
+}: {
+  src: string;
+  className: string;
+  hoverClassName: string;
+}) {
   const [failed, setFailed] = useState(false);
+  const [live, setLive] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const frames = useRef(0);
+
+  const goLive = useCallback(() => {
+    // Two frames: the opacity-0 state must be painted before the hover classes apply.
+    frames.current = requestAnimationFrame(() => {
+      frames.current = requestAnimationFrame(() => setLive(true));
+    });
+  }, []);
+
+  useEffect(() => {
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) goLive();
+    return () => cancelAnimationFrame(frames.current);
+  }, [goLive]);
+
   if (failed) return null;
   return (
     <img
+      ref={imgRef}
       src={src}
       alt=""
       aria-hidden="true"
-      className={className}
+      className={`${className} opacity-0${live ? ` ${hoverClassName}` : ''}`}
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
+      onLoad={goLive}
       onError={() => setFailed(true)}
     />
   );
