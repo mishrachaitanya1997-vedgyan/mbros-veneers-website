@@ -329,12 +329,12 @@ type HeroSlide = {
 
 const HERO_SLIDES: HeroSlide[] = [
   {
-    src: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=2064&auto=format&fit=crop",
-    srcSet: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=768&auto=format&fit=crop 768w, https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=1280&auto=format&fit=crop 1280w, https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=2064&auto=format&fit=crop 2064w",
+    src: "/images/hero-walnut-burl.webp",
+    srcSet: "/images/hero-walnut-burl-768.webp 768w, /images/hero-walnut-burl-1280.webp 1280w, /images/hero-walnut-burl.webp 1344w",
     sizes: "100vw",
-    alt: "Luxury wood veneer interior showcasing natural grain patterns",
-    width: 2064,
-    height: 1376,
+    alt: "Luxury architectural interior featuring book-matched smoked walnut and exotic walnut burl veneer wall paneling with brushed brass inlays",
+    width: 1344,
+    height: 756,
   },
   {
     src: "https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/fluted%20veneer%20.jpeg",
