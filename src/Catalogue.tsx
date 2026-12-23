@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, ArrowLeft, Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EnquiryDialog } from '@/components/EnquiryDialog';
+import { DownloadImageDialog } from '@/components/DownloadImageDialog';
 import { PolishCompare, PolishHoverImage, usePolishHover } from '@/components/PolishCompare';
 import {
   fetchCatalogCategories,
@@ -546,6 +547,14 @@ export default function Catalogue() {
                       Request Pricing
                   </Button>
                 </EnquiryDialog>
+                <DownloadImageDialog imageUrl={activeImage ?? selectedItem.image} productTitle={selectedItem.title}>
+                  <Button
+                    variant="outline"
+                    className="w-full mt-3 bg-transparent border-white/30 text-white hover:bg-white/10 hover:text-white rounded-none py-6 uppercase tracking-[0.2em] font-bold"
+                  >
+                    Download Image
+                  </Button>
+                </DownloadImageDialog>
                 {showPolishNote && (
                   <p className="mt-5 text-[11px] leading-relaxed text-wood-light/60">
                     After-polish view is a guide. The final shade depends on the polish and finish used.
