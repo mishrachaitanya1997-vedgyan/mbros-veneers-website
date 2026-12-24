@@ -1302,7 +1302,7 @@ const ContactSection = () => {
                   </div>
                   <div className="flex justify-between border-b border-wood-light/20 pb-2">
                     <span>Sunday</span>
-                    <span className="text-wood-dark font-medium">By Appointment Only</span>
+                    <span className="text-wood-dark font-medium">Closed</span>
                   </div>
                 </div>
               </div>

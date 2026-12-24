@@ -22,6 +22,11 @@ export default defineConfig(({mode}) => {
       cssCodeSplit: true,
       rollupOptions: {
         output: {
+          // Served from a new folder because the edge cached HTML under old asset URLs
+          // during the switch away from the SPA catch-all redirect.
+          entryFileNames: 'assets/v2/[name]-[hash].js',
+          chunkFileNames: 'assets/v2/[name]-[hash].js',
+          assetFileNames: 'assets/v2/[name]-[hash][extname]',
           manualChunks(id) {
             // Split heavy animation library into its own chunk
             if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) {

@@ -49,7 +49,7 @@ export const GUIDES: Record<string, Guide> = {
         heading: 'How to work out your budget',
         paragraphs: [
           'An 8x4 sheet covers 32 sq ft and a 10x4 sheet covers 40 sq ft. Measure the visible area, then add an allowance for cutting and grain matching. Your carpenter can tell you how much, because it depends on panel sizes and grain direction.',
-          'The sheet is only one part of the job. Keep separate amounts for the base plywood or board, adhesive, carpentry, edge finishing and polish. Ask for GST and transport to be shown on your quotation.',
+          'The sheet is only one part of the job. Keep separate amounts for the base plywood or board, adhesive, carpentry, edge finishing and polish. Our catalogue prices are before GST, and transport is separate.',
         ],
       },
     ],
@@ -336,7 +336,7 @@ export const GUIDES: Record<string, Guide> = {
       },
     ],
     faqs: [
-      { question: 'Do customers from Wardha, Amravati or Chandrapur need an appointment?', answer: 'It is not essential on regular working days, but calling first helps us keep suitable sheets ready.' },
+      { question: 'Do customers from Wardha, Amravati or Chandrapur need an appointment?', answer: 'No. We are open Monday to Saturday, 10:30 am to 8 pm, and closed on Sunday. Calling first helps us keep suitable sheets ready.' },
       { question: 'Can I choose from photos?', answer: 'Photos are good for making a shortlist. For natural veneer, we recommend seeing the actual sheets, because colour and grain differ from lot to lot.' },
     ],
     related: ['/catalogue', '/veneer-price-nagpur', '/veneer-for-doors', '/veneer-vs-laminate'],

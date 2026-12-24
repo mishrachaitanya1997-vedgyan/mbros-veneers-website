@@ -93,7 +93,10 @@ export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
           outDir: serverDir,
           emptyOutDir: true,
           copyPublicDir: false,
-          rollupOptions: { output: { entryFileNames: 'entry-server.mjs' } },
+          // Image URLs in the HTML must match the client build's asset folder.
+          rollupOptions: {
+            output: { entryFileNames: 'entry-server.mjs', assetFileNames: 'assets/v2/[name]-[hash][extname]' },
+          },
         },
       });
       const server = (await import(

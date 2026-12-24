@@ -44,6 +44,6 @@ export const SITE_SETTINGS: SiteSettings = {
   priceRange: '₹₹₹',
   hours: [
     { days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], opens: '10:30', closes: '20:00' },
-    { days: ['Sunday'], opens: '00:00', closes: '00:00', note: 'By appointment only' },
+    { days: ['Sunday'], opens: '00:00', closes: '00:00', note: 'Closed' },
   ],
 };

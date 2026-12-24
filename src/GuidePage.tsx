@@ -38,7 +38,7 @@ function PriceTable({ products }: { products: CatalogProduct[] }) {
       />
       <p className="mt-4 text-sm text-wood-cream/70">
         Sheet prices are worked out from the rate per sq ft, and not every lot comes in both sizes. Stock and rates change, so
-        please confirm the final price, GST and transport on your quotation.
+        please confirm the final price on your quotation. GST and transport are extra.
       </p>
     </section>
   );
