@@ -3,6 +3,9 @@ import { useState, useEffect } from 'react';
 import Catalogue from './Catalogue';
 import VeneerCategoryPage from './VeneerCategoryPage';
 import SharedProjectPage from './SharedProjectPage';
+import GuidePage from './GuidePage';
+import { GUIDES } from './content/guides';
+import { navigate, spaClick } from './navigate';
 import { PrivacyPolicyPage, PrivacyChoicesPage, TermsOfUsePage, SupportPage } from './LegalPages';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -48,7 +51,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { SITE_SETTINGS } from './content/siteSettings';
-import { applySiteStructuredData } from './content/seo';
+import { applyRouteSeo } from './content/seo';
+import { getRouteSeo, LEGAL_ROUTES } from './content/routeSeo';
 import { fetchCatalogCategories, getInitialCatalogCategories, type CatalogCategory } from './catalog/api';
 import { thumbnailUrlFor } from './catalog/imageUrl';
 
@@ -71,14 +75,6 @@ const contactSchema = z.object({
 });
 
 // --- Components ---
-
-// --- Lightweight SPA navigate helper ---
-// Uses History API so links don't cause full page reloads.
-// Components call navigate('/catalogue') instead of window.location.href.
-const navigate = (path: string) => {
-  window.history.pushState({}, '', path);
-  window.dispatchEvent(new PopStateEvent('popstate'));
-};
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -1051,8 +1047,8 @@ const Offers = () => {
                   Inquire Now
                 </Button>
               </a>
-              <a href="/veneers/burl" onClick={(e) => { e.preventDefault(); navigate('/veneers/burl'); }} className="text-gold font-serif italic text-xl hover:underline">
-                View Burl Catalogue →
+              <a href="/veneers/burl" onClick={spaClick('/veneers/burl')} className="text-gold font-serif italic text-xl hover:underline">
+                View Burl Veneers →
               </a>
             </div>
           </div>
@@ -1302,7 +1298,7 @@ const ContactSection = () => {
                 <div className="space-y-2 text-sm text-wood-medium">
                   <div className="flex justify-between border-b border-wood-light/20 pb-2">
                     <span>Mon - Sat</span>
-                    <span className="text-wood-dark font-medium">10:00 AM - 8:00 PM</span>
+                    <span className="text-wood-dark font-medium">10:30 AM - 8:00 PM</span>
                   </div>
                   <div className="flex justify-between border-b border-wood-light/20 pb-2">
                     <span>Sunday</span>
@@ -1326,6 +1322,29 @@ const ContactSection = () => {
     </section>
   );
 };
+
+/** Links to the planning guides, so visitors and crawlers can reach them from home. */
+const GuideLinks = () => (
+  <section aria-labelledby="guides-heading" className="py-24 bg-wood-dark text-wood-cream">
+    <div className="container mx-auto px-6 grid lg:grid-cols-3 gap-12">
+      <div>
+        <h2 id="guides-heading" className="text-4xl md:text-5xl font-serif text-white mb-6">
+          Plan your <span className="italic text-gold">veneer</span>
+        </h2>
+        <p className="text-wood-cream/80 leading-relaxed">Prices, wood types and practical advice before you visit.</p>
+      </div>
+      <ul className="lg:col-span-2 grid sm:grid-cols-2 gap-x-12">
+        {Object.entries(GUIDES).map(([path, guide]) => (
+          <li key={path} className="border-b border-wood-light/20">
+            <a href={path} onClick={spaClick(path)} className="flex justify-between items-center py-5 text-xl font-serif hover:text-gold transition-colors">
+              {guide.name} <ArrowRight className="w-4 h-4 text-gold" aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+);
 
 const Footer = () => {
   return (
@@ -1398,15 +1417,27 @@ const Footer = () => {
   );
 };
 
-const HOME_SEO = {
-  title: 'Wood Veneers in Nagpur | M Bros Veneers Showroom',
-  description:
-    "Nagpur's leading veneer showroom. Shop 200+ natural & decorative veneer sheets for furniture, doors, cabinets & interiors. Trusted by architects since 1990.",
-  canonical: 'https://mbrosveneers.com/',
-};
+const NotFoundPage = () => (
+  <div className="min-h-screen bg-wood-dark text-wood-cream font-sans flex items-center">
+    <div className="container mx-auto px-6 text-center">
+      <span className="text-gold uppercase tracking-[0.4em] text-xs font-bold mb-6 block">404</span>
+      <h1 className="text-4xl md:text-6xl font-serif text-white mb-6">Page not found</h1>
+      <p className="text-wood-light text-lg font-light mb-10">
+        This page doesn't exist or has moved. Our full veneer collection is in the catalogue.
+      </p>
+      <div className="flex flex-col sm:flex-row gap-6 justify-center items-center">
+        <a href="/catalogue" className="bg-gold text-wood-dark hover:bg-white transition-all px-10 py-4 text-sm uppercase tracking-widest font-bold">
+          Browse the Catalogue
+        </a>
+        <a href="/" className="text-gold hover:underline">Go to the homepage</a>
+      </div>
+    </div>
+  </div>
+);
 
-export default function App() {
-  const [currentPath, setCurrentPath] = useState(window.location.pathname);
+/** `initialPath` is only passed at build time, when there is no window. */
+export default function App({ initialPath }: { initialPath?: string } = {}) {
+  const [currentPath, setCurrentPath] = useState(() => initialPath ?? window.location.pathname);
 
   useEffect(() => {
     const onNavigation = () => {
@@ -1414,11 +1445,6 @@ export default function App() {
     };
     window.addEventListener('popstate', onNavigation);
     return () => window.removeEventListener('popstate', onNavigation);
-  }, []);
-
-  // Site-wide LocalBusiness structured data on every route.
-  useEffect(() => {
-    applySiteStructuredData(SITE_SETTINGS);
   }, []);
 
   // First-touch marketing attribution (utm_*, referrer, landing page) --
@@ -1432,11 +1458,13 @@ export default function App() {
   const isCatalogue = currentPath === '/catalogue' || currentPath.startsWith('/catalogue/');
   // Any /veneers/<slug> renders the category page; unknown slugs get a 404
   // inside it once the live category list has loaded.
-  const veneerSlug = currentPath.startsWith('/veneers/')
+  const isGuide = currentPath in GUIDES;
+  const veneerSlug = !isGuide && currentPath.startsWith('/veneers/')
     ? currentPath.split('/veneers/')[1]?.replace(/\/$/, '') || undefined
     : undefined;
   const isVeneerPage = Boolean(veneerSlug);
-  const isLegalPage = ['/privacy', '/account-deletion', '/terms', '/support'].includes(currentPath);
+  const isLegalPage = currentPath in LEGAL_ROUTES;
+  const isHome = currentPath === '/';
   // A Design Partner's client-facing project board — see SharedProjectPage.
   // Sets its own title/robots meta, so it opts out of the SEO effect below.
   const shareToken = currentPath.startsWith('/shared/')
@@ -1444,27 +1472,12 @@ export default function App() {
     : undefined;
   const isSharedPage = Boolean(shareToken);
 
-  // Per-route: update title, canonical, og:url, og:title, og:description
+  // Keep the head in sync on SPA navigation. Category pages do this themselves
+  // (they wait for live categories); shared boards set their own private head.
   useEffect(() => {
-    const canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
-    const ogUrl = document.querySelector('meta[property="og:url"]') as HTMLMetaElement | null;
-    const ogTitle = document.querySelector('meta[property="og:title"]') as HTMLMetaElement | null;
-    const ogDesc = document.querySelector('meta[property="og:description"]') as HTMLMetaElement | null;
-
-    if (isCatalogue) {
-      document.title = 'Natural Veneer Sheets India | M Bros Veneers Catalogue';
-      if (canonical) canonical.href = 'https://mbrosveneers.com/catalogue';
-      if (ogUrl) ogUrl.content = 'https://mbrosveneers.com/catalogue';
-      if (ogTitle) ogTitle.content = 'Natural Veneer Sheets India | M Bros Veneers Catalogue';
-      if (ogDesc) ogDesc.content = 'Browse 200+ premium wood veneer sheets: teak, oak, walnut, burl, fluted & exotic. India\'s trusted decorative veneer supplier. Order from Nagpur.';
-    } else if (!isVeneerPage && !isLegalPage && !isSharedPage) {
-      document.title = HOME_SEO.title;
-      if (canonical) canonical.href = HOME_SEO.canonical;
-      if (ogUrl) ogUrl.content = HOME_SEO.canonical;
-      if (ogTitle) ogTitle.content = HOME_SEO.title;
-      if (ogDesc) ogDesc.content = HOME_SEO.description;
-    }
-  }, [isCatalogue, isVeneerPage, isLegalPage, isSharedPage]);
+    if (isVeneerPage || isSharedPage) return;
+    applyRouteSeo(getRouteSeo(currentPath, getInitialCatalogCategories()));
+  }, [currentPath, isVeneerPage, isSharedPage]);
 
   // GA4 page_view -- sent manually per SPA navigation (see analytics.ts for
   // why). Runs after the title-update effect above so page_title is current.
@@ -1474,13 +1487,15 @@ export default function App() {
 
   return (
     <div className="min-h-screen selection:bg-gold selection:text-wood-dark">
-      {!isCatalogue && !isVeneerPage && !isLegalPage && !isSharedPage && <Navbar />}
+      {isHome && <Navbar />}
       {isSharedPage && shareToken ? (
         <SharedProjectPage token={shareToken} />
+      ) : isGuide ? (
+        <GuidePage key={currentPath} path={currentPath} />
       ) : isCatalogue ? (
         <Catalogue />
       ) : isVeneerPage && veneerSlug ? (
-        <VeneerCategoryPage slug={veneerSlug} />
+        <VeneerCategoryPage key={veneerSlug} slug={veneerSlug} />
       ) : currentPath === '/privacy' ? (
         <PrivacyPolicyPage />
       ) : currentPath === '/account-deletion' ? (
@@ -1489,6 +1504,8 @@ export default function App() {
         <TermsOfUsePage />
       ) : currentPath === '/support' ? (
         <SupportPage />
+      ) : !isHome ? (
+        <NotFoundPage />
       ) : (
         <>
           <main>
@@ -1498,6 +1515,7 @@ export default function App() {
             <Showroom />
             <ShowroomGallery />
             <CuratedPalettes />
+            <GuideLinks />
             <ContactSection />
           </main>
           <Footer />

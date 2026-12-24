@@ -1,71 +1,52 @@
-import type { SiteSettings } from './siteSettings';
+import type { RouteSeo } from './routeSeo';
 
-// Small DOM helpers to keep SEO in sync as routes change. The site is a
-// client-rendered SPA, so we update <title>, meta, and JSON-LD at runtime.
+// Browser-side head updates for SPA navigation. The first page load already
+// has the right tags in its prerendered HTML (see prerender/plugin.ts).
 
-function setMetaByProp(property: string, content: string): void {
-  const el = document.querySelector<HTMLMetaElement>(`meta[property="${property}"]`);
-  if (el) el.content = content;
-}
-
-function setCanonical(href: string): void {
-  const el = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-  if (el) el.href = href;
-}
-
-/** Create or replace a content-driven JSON-LD block identified by `id`. */
-function upsertJsonLd(id: string, data: unknown): void {
-  const selector = `script[type="application/ld+json"][data-cms-id="${id}"]`;
-  let el = document.querySelector<HTMLScriptElement>(selector);
+function setMeta(attr: 'name' | 'property', key: string, content: string): void {
+  let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
   if (!el) {
-    el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.setAttribute('data-cms-id', id);
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
     document.head.appendChild(el);
   }
-  el.textContent = JSON.stringify(data);
+  el.content = content;
 }
 
-function localBusinessSchema(s: SiteSettings) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'LocalBusiness',
-    name: s.businessName,
-    '@id': 'https://mbrosveneers.com/',
-    url: 'https://mbrosveneers.com/',
-    telephone: s.phone,
-    email: s.email,
-    priceRange: s.priceRange,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: s.address.street,
-      addressLocality: s.address.locality,
-      addressRegion: s.address.region,
-      postalCode: s.address.postalCode,
-      addressCountry: s.address.country,
-    },
-    geo: { '@type': 'GeoCoordinates', latitude: s.geo.latitude, longitude: s.geo.longitude },
-    openingHoursSpecification: s.hours.map((h) => ({
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: h.days,
-      opens: h.opens,
-      closes: h.closes,
-      ...(h.note ? { description: h.note } : {}),
-    })),
-    sameAs: s.instagramUrl ? [s.instagramUrl] : [],
-  };
+function setCanonical(href: string | null): void {
+  let el = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!href) {
+    el?.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement('link');
+    el.rel = 'canonical';
+    document.head.appendChild(el);
+  }
+  el.href = href;
 }
 
-/** Site-wide LocalBusiness structured data (address, phone, hours, socials). */
-export function applySiteStructuredData(settings: SiteSettings): void {
-  upsertJsonLd('local-business', localBusinessSchema(settings));
-}
+export function applyRouteSeo(seo: RouteSeo): void {
+  document.title = seo.title;
+  setCanonical(seo.canonical);
+  setMeta('name', 'description', seo.description);
+  setMeta('name', 'robots', seo.robots);
+  setMeta('property', 'og:title', seo.title);
+  setMeta('property', 'og:description', seo.description);
+  setMeta('name', 'twitter:title', seo.title);
+  setMeta('name', 'twitter:description', seo.description);
+  if (seo.canonical) {
+    setMeta('property', 'og:url', seo.canonical);
+    setMeta('name', 'twitter:url', seo.canonical);
+  }
 
-/** Per-route title/canonical/OG tags for a veneer category page. */
-export function applyCategorySeo(page: { title: string; canonical: string; ogTitle: string; ogDesc: string }): void {
-  document.title = page.title;
-  setCanonical(page.canonical);
-  setMetaByProp('og:title', page.ogTitle);
-  setMetaByProp('og:description', page.ogDesc);
-  setMetaByProp('og:url', page.canonical);
+  document.querySelectorAll('script[data-route-ld]').forEach((el) => el.remove());
+  for (const [id, data] of Object.entries(seo.jsonLd)) {
+    const el = document.createElement('script');
+    el.type = 'application/ld+json';
+    el.setAttribute('data-route-ld', id);
+    el.textContent = JSON.stringify(data);
+    document.head.appendChild(el);
+  }
 }

@@ -13,6 +13,8 @@ import {
   type CatalogCategory,
   type CatalogProduct,
 } from './catalog/api';
+import { getSeedProducts } from './catalog/seed';
+import { SQ_FT_PER_SQ_M } from './catalog/pricing';
 import { isPolishedRender, polishedUrlForItem, thumbnailUrlFor } from './catalog/imageUrl';
 
 // Shared SPA navigate helper (mirrors App.tsx)
@@ -38,14 +40,15 @@ type CatalogueItem = {
 const FALLBACK_DESCRIPTION =
   'Part of our exclusive showroom collection, renowned for depth of texture and presence in luxury architectural spaces. Hand-selected for grain quality and aesthetic clarity.';
 
-/** Selling price as Indian rupees, e.g. "₹1,25,000 / sq m"; undefined when absent or 0. */
+/** Selling price per sq ft (how buyers compare) with the sq m rate, or undefined when absent or 0. */
 export function formatSellingPrice(value?: number | null): string | undefined {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return undefined;
   const formatted = value.toLocaleString('en-IN', {
     minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
     maximumFractionDigits: 2,
   });
-  return `₹${formatted} / sq m`;
+  const perSqFt = Math.round(value / SQ_FT_PER_SQ_M).toLocaleString('en-IN');
+  return `₹${perSqFt} / sq ft (₹${formatted} / sq m)`;
 }
 
 /** Map an API product to the card shape this page renders. */
@@ -183,14 +186,16 @@ function CatalogueCard({
 }
 
 export default function Catalogue() {
-  const [inventoryItems, setInventoryItems] = useState<CatalogueItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [inventoryItems, setInventoryItems] = useState<CatalogueItem[]>(() =>
+    (getSeedProducts() ?? []).map(toCatalogueItem).filter((item): item is CatalogueItem => item !== null)
+  );
+  const [isLoading, setIsLoading] = useState(() => getSeedProducts() === null);
   const [categories, setCategories] = useState<CatalogCategory[]>(() => getInitialCatalogCategories());
   const [selectedItem, setSelectedItem] = useState<CatalogueItem | null>(null);
   const [activeImage, setActiveImage] = useState<string | null>(null);
   // Veneer-type filter, shareable via /catalogue?type=teak
   const [activeType, setActiveType] = useState<string | null>(
-    () => new URLSearchParams(window.location.search).get('type')
+    () => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('type'))
   );
 
   const filteredInventory = activeType
@@ -245,7 +250,7 @@ export default function Catalogue() {
         );
       })
       .catch(() => {
-        if (!cancelled) setInventoryItems([]);
+        // Keep the build-time snapshot, if this page has one.
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);

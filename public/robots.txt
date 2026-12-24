@@ -1,7 +1,7 @@
 # ============================================================
 # robots.txt — M Bros Veneers & Ply
 # https://mbrosveneers.com
-# Last updated: 2026-04-29
+# Last updated: 2026-12-24
 # ============================================================
 
 # ── Primary crawlers ─────────────────────────────────────────
@@ -54,19 +54,7 @@ Disallow: /
 User-agent: PetalBot
 Disallow: /
 
-User-agent: GPTBot
-Disallow: /
-
 User-agent: CCBot
-Disallow: /
-
-User-agent: anthropic-ai
-Disallow: /
-
-User-agent: ChatGPT-User
-Disallow: /
-
-User-agent: Google-Extended
 Disallow: /
 
 # ── Sitemap declaration ───────────────────────────────────────

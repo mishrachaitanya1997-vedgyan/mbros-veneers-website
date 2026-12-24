@@ -4,6 +4,7 @@
 
 export type SiteSettings = {
   businessName: string;
+  legalName: string; // exactly as on the Google Business Profile
   phone: string; // dialable, e.g. +919922166866
   phoneDisplay: string; // e.g. +91 99221 66866
   email: string;
@@ -17,12 +18,14 @@ export type SiteSettings = {
     full: string;
   };
   geo: { latitude: number; longitude: number };
+  mapUrl: string;
   priceRange: string;
   hours: { days: string[]; opens: string; closes: string; note?: string }[];
 };
 
 export const SITE_SETTINGS: SiteSettings = {
   businessName: 'M Bros Veneers',
+  legalName: 'M Bros Veneers & Ply',
   phone: '+919922166866',
   phoneDisplay: '+91 99221 66866',
   email: 'info@mbrosveneers.com',
@@ -35,10 +38,12 @@ export const SITE_SETTINGS: SiteSettings = {
     country: 'IN',
     full: '81, Queta Colony, Lakadganj, Nagpur – 440008',
   },
-  geo: { latitude: 21.1465, longitude: 79.1121 },
+  // Pin of the Google Business Profile listing.
+  geo: { latitude: 21.1515353, longitude: 79.1212489 },
+  mapUrl: 'https://maps.app.goo.gl/uYq6NxYmGsNvMEaT7',
   priceRange: '₹₹₹',
   hours: [
-    { days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], opens: '10:00', closes: '20:00' },
+    { days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], opens: '10:30', closes: '20:00' },
     { days: ['Sunday'], opens: '00:00', closes: '00:00', note: 'By appointment only' },
   ],
 };

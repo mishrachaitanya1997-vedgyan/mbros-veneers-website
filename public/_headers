@@ -31,3 +31,7 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(self)
+
+# Private client boards must never be indexed
+/shared/*
+  X-Robots-Tag: noindex, nofollow

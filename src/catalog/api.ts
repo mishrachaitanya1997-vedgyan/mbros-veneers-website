@@ -6,6 +6,7 @@
 import type { Attribution } from '../attribution';
 import { resolveCategoryImage } from './categoryFallbackImages';
 import { DEFAULT_CATALOG_CATEGORIES } from './defaultCategories';
+import { getSeedCategories } from './seed';
 
 const API_URL = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/$/, '');
 
@@ -67,8 +68,8 @@ function normalizeCategories(list: CatalogCategory[]): CatalogCategory[] {
 
 /**
  * Synchronous initial categories for instant first paint: reads the last
- * persisted API snapshot from localStorage when available and falls back to
- * the bundled category seed so sections never wait for Cloud Run cold starts.
+ * persisted API snapshot from localStorage when available, then the page's
+ * build-time snapshot, then the bundled category seed so sections never wait for Cloud Run cold starts.
  */
 export function getInitialCatalogCategories(): CatalogCategory[] {
   try {
@@ -82,7 +83,7 @@ export function getInitialCatalogCategories(): CatalogCategory[] {
   } catch {
     // Ignore storage/parse errors (private browsing, quota, malformed cache).
   }
-  return DEFAULT_CATALOG_CATEGORIES;
+  return getSeedCategories() ?? DEFAULT_CATALOG_CATEGORIES;
 }
 
 export function fetchCatalogCategories(): Promise<CatalogCategory[]> {

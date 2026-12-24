@@ -1,1 +1,5 @@
-/*    /index.html   200
+# No catch-all: every public page is a real file written by prerender/plugin.ts,
+# and anything else gets 404.html with a 404 status.
+
+# Private client boards are rendered in the browser from one shell page.
+/shared/* /shared-project 200

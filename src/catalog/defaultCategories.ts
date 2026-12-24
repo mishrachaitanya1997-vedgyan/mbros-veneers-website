@@ -16,7 +16,7 @@ const RAW_DEFAULT_CATEGORIES: CatalogCategory[] = [
     tag: 'Natural',
     href: '/veneers/natural-veneer',
     inventoryCategory: 'veneer_type',
-    productCount: 4,
+    productCount: 8,
   },
   {
     id: 'fumed-veneer',
@@ -26,7 +26,7 @@ const RAW_DEFAULT_CATEGORIES: CatalogCategory[] = [
     tag: 'Fumed',
     href: '/veneers/fumed-veneer',
     inventoryCategory: 'veneer_type',
-    productCount: 0,
+    productCount: 3,
   },
   {
     id: 'dyed-veneer',
@@ -36,7 +36,7 @@ const RAW_DEFAULT_CATEGORIES: CatalogCategory[] = [
     tag: 'Dyed',
     href: '/veneers/dyed-veneer',
     inventoryCategory: 'veneer_type',
-    productCount: 2,
+    productCount: 4,
   },
   {
     id: 'recon-veneer',
@@ -46,7 +46,7 @@ const RAW_DEFAULT_CATEGORIES: CatalogCategory[] = [
     tag: 'Recon',
     href: '/veneers/recon-veneer',
     inventoryCategory: 'veneer_type',
-    productCount: 0,
+    productCount: 10,
   },
   {
     id: 'solidwood-fluted-veneer',
@@ -66,7 +66,7 @@ const RAW_DEFAULT_CATEGORIES: CatalogCategory[] = [
     tag: 'Textured',
     href: '/veneers/textured-veneer',
     inventoryCategory: 'veneer_type',
-    productCount: 0,
+    productCount: 1,
   },
   {
     id: 'marquetry-veneer',
@@ -147,6 +147,16 @@ const RAW_DEFAULT_CATEGORIES: CatalogCategory[] = [
     href: '/veneers/wpc-cladding',
     inventoryCategory: 'wpc_cladding',
     productCount: 0,
+  },
+  {
+    id: 'ombr-veneer-gradient-veneer',
+    title: 'OMBRÉ VENEER / GRADIENT VENEER',
+    description: '',
+    image: '',
+    tag: '',
+    href: '/veneers/ombr-veneer-gradient-veneer',
+    inventoryCategory: 'veneer_type',
+    productCount: 1,
   },
 ];
 

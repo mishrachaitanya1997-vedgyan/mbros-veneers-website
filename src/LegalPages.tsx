@@ -12,19 +12,11 @@ const navigate = (path: string) => {
 const EFFECTIVE_DATE = 'August 1, 2026';
 const PRIVACY_EFFECTIVE_DATE = 'December 17, 2026';
 
-function useLegalSeo(title: string, canonical: string) {
+// Titles and canonicals for these pages live in content/routeSeo.ts.
+function useScrollToTop() {
   useEffect(() => {
-    const prevTitle = document.title;
-    document.title = title;
-    const canonicalEl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    const prevCanonical = canonicalEl?.href;
-    if (canonicalEl) canonicalEl.href = canonical;
     window.scrollTo(0, 0);
-    return () => {
-      document.title = prevTitle;
-      if (canonicalEl && prevCanonical) canonicalEl.href = prevCanonical;
-    };
-  }, [title, canonical]);
+  }, []);
 }
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -86,7 +78,7 @@ function LegalLayout({
 }
 
 export function PrivacyPolicyPage() {
-  useLegalSeo('Privacy Policy | M Bros Veneers', 'https://mbrosveneers.com/privacy');
+  useScrollToTop();
   return (
     <LegalLayout
       eyebrow="Legal"
@@ -261,7 +253,7 @@ export function PrivacyPolicyPage() {
 }
 
 export function PrivacyChoicesPage() {
-  useLegalSeo('Privacy Choices & Account Deletion | M Bros Veneers', 'https://mbrosveneers.com/account-deletion');
+  useScrollToTop();
   return (
     <LegalLayout
       eyebrow="Legal"
@@ -323,7 +315,7 @@ export function PrivacyChoicesPage() {
 }
 
 export function TermsOfUsePage() {
-  useLegalSeo('Terms of Use | M Bros Veneers', 'https://mbrosveneers.com/terms');
+  useScrollToTop();
   return (
     <LegalLayout
       eyebrow="Legal"
@@ -402,7 +394,7 @@ export function TermsOfUsePage() {
 }
 
 export function SupportPage() {
-  useLegalSeo('Support | M Bros Veneers', 'https://mbrosveneers.com/support');
+  useScrollToTop();
   return (
     <LegalLayout eyebrow="Help" title="Support">
       <Section id="contact-support" title="Contact us">

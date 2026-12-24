@@ -17,7 +17,7 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/logo/M%20BROS%20VENEERS%20%26%20PLY%20LOGO.PNG" />
 
-  <!-- Preload hero image for LCP (largest contentful paint) -->
+  <!-- hero-preload:start (homepage only) -->
   <link rel="preload" as="image" href="/images/hero-walnut-burl.webp"
         type="image/webp"
         imagesrcset="/images/hero-walnut-burl-768.webp 768w,
@@ -25,6 +25,7 @@
                      /images/hero-walnut-burl.webp 1344w"
         imagesizes="100vw"
         fetchpriority="high" />
+  <!-- hero-preload:end -->
 
   <!-- Preload the logo so the navbar paint doesn't block -->
   <link rel="preload" as="image" href="https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/logo/M%20BROS%20VENEERS%20%26%20PLY%20LOGO.PNG" />
@@ -39,17 +40,15 @@
   </noscript>
 
   <!-- Primary Meta Tags -->
+  <!-- route-seo:start
+       Dev fallback only. The build replaces this block on every page with that
+       route's tags from src/content/routeSeo.ts. -->
   <title>Wood Veneers in Nagpur | M Bros Veneers Showroom</title>
-  <meta name="description" content="Nagpur's leading veneer showroom. Shop 200+ natural &amp; decorative veneer sheets for furniture, doors, cabinets &amp; interiors. Trusted by architects since 1990." />
-  <meta name="keywords" content="wood veneers in Nagpur, veneer sheets supplier Nagpur, natural veneer dealer Nagpur, decorative veneer sheets Nagpur, veneer showroom Nagpur, teak veneer sheets, oak veneer sheets, burl veneer sheets, fluted veneer panels, veneer for interior design" />
+  <!-- route-seo:end -->
   <meta name="author" content="M Bros Veneers" />
-  <link rel="canonical" href="https://mbrosveneers.com/" />
 
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://mbrosveneers.com/" />
-  <meta property="og:title" content="Wood Veneers in Nagpur | M Bros Veneers Showroom" />
-  <meta property="og:description" content="Nagpur's leading veneer showroom. Shop 200+ natural &amp; decorative veneer sheets for furniture, doors, cabinets &amp; interiors. Trusted by architects since 1990." />
   <meta property="og:image" content="https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/complete%20room%20with%20balcony%20view.jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -58,32 +57,8 @@
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:url" content="https://mbrosveneers.com/" />
-  <meta name="twitter:title" content="Wood Veneers in Nagpur | M Bros Veneers Showroom" />
-  <meta name="twitter:description" content="Nagpur's leading veneer showroom. Shop 200+ natural &amp; decorative veneer sheets for furniture, doors, cabinets &amp; interiors." />
   <meta name="twitter:image" content="https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/complete%20room%20with%20balcony%20view.jpeg" />
 
-  <!-- JSON-LD: LocalBusiness Schema is injected at runtime from CMS Site Settings
-       (see src/content/seo.ts → applySiteStructuredData) so edits in the MONE app
-       update the structured data. Kept out of static HTML to avoid drift. -->
-
-  <!-- JSON-LD: ItemList — top 5 categories with real crawlable URLs -->
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "ItemList",
-      "name": "Wood Veneer Collections — M Bros Veneers Nagpur",
-      "description": "Browse our top wood veneer collections: exotic burls, heritage oaks, fluted veneers, dark walnut, and architectural light veneers.",
-      "url": "https://mbrosveneers.com/catalogue",
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Exotic Burls", "url": "https://mbrosveneers.com/catalogue", "description": "Rare burl patterns sourced from the world's most remote forests." },
-        { "@type": "ListItem", "position": 2, "name": "Heritage Oaks", "url": "https://mbrosveneers.com/catalogue", "description": "Timeless European oaks with beautiful continuous grain for luxury interiors." },
-        { "@type": "ListItem", "position": 3, "name": "Fluted Veneers", "url": "https://mbrosveneers.com/catalogue", "description": "Elegant vertical grain patterns for stunning interior feature walls." },
-        { "@type": "ListItem", "position": 4, "name": "Grand Walnut", "url": "https://mbrosveneers.com/catalogue", "description": "Deep, rich dark-coloured veneers for lobbies and wide architectural spans." },
-        { "@type": "ListItem", "position": 5, "name": "Architectural Light", "url": "https://mbrosveneers.com/catalogue", "description": "Consistent light-shade veneers optimising natural light in modern projects." }
-      ]
-    }
-  </script>
   <!-- JSON-LD: WebSite schema — signals site identity and enables sitelinks -->
   <script type="application/ld+json">
     {
@@ -92,17 +67,9 @@
       "name": "M Bros Veneers",
       "url": "https://mbrosveneers.com/",
       "description": "Nagpur's premier supplier of exotic, natural, and decorative wood veneer sheets for architects, interior designers, and bespoke construction projects.",
-      "publisher": {
-        "@type": "LocalBusiness",
-        "name": "M Bros Veneers",
-        "url": "https://mbrosveneers.com/"
-      }
+      "publisher": { "@id": "https://mbrosveneers.com/#business" }
     }
   </script>
-
-  <!-- JSON-LD: homepage FAQ schema is injected at runtime from CMS content
-       (see src/content/seo.ts → applyHomeSeo) so the FAQ rich-results data stays
-       in sync with the editable FAQ section. -->
 
   <!-- Google Publisher - Preferred Sources / Follow on Google News -->
   <script async src="https://news.google.com/swg/js/v1/publisher.js"></script>

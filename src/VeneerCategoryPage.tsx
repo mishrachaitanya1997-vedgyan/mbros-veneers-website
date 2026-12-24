@@ -4,7 +4,11 @@ import { ArrowLeft, ArrowRight, MapPin, Phone, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EnquiryDialog } from '@/components/EnquiryDialog';
 import { SITE_SETTINGS } from './content/siteSettings';
-import { applyCategorySeo } from './content/seo';
+import { applyRouteSeo } from './content/seo';
+import { categoryDescription, categoryHeading, categorySeo, notFoundSeo } from './content/routeSeo';
+import { getSeedProducts } from './catalog/seed';
+import { CATEGORY_GUIDES } from './content/guides';
+import { GuideContent } from './GuideContent';
 import {
   fetchCatalogCategories,
   fetchCatalogProducts,
@@ -59,13 +63,8 @@ const FALLBACK_HERO =
   'https://pub-7357fd3d80834c06ae56c110336d6783.r2.dev/brown%20wood%20textured%20veneer%20with%20light%20colored%20sofa%20in%20the%20foreground.jpeg';
 
 type CategoryPageConfig = {
-  title: string;
   h1: string;
   subtitle: string;
-  description: string;
-  canonical: string;
-  ogTitle: string;
-  ogDesc: string;
   heroImage: string;
 };
 
@@ -75,12 +74,13 @@ type CategoryPageConfig = {
  * Catalogue Categories editor); the product grid is live showroom stock for
  * the category.
  */
-export default function VeneerCategoryPage({ slug }: { slug: string }) {
+export default function VeneerCategoryPage({ slug }: { slug: string; key?: string }) {
   const settings = SITE_SETTINGS;
 
   const [categories, setCategories] = useState<CatalogCategory[]>(() => getInitialCatalogCategories());
   const [hasResolvedLiveCategories, setHasResolvedLiveCategories] = useState(false);
-  const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [products, setProducts] = useState<CatalogProduct[]>(() => getSeedProducts(slug) ?? []);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(() => getSeedProducts(slug) === null);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,7 +99,10 @@ export default function VeneerCategoryPage({ slug }: { slug: string }) {
         if (!cancelled) setProducts(list);
       })
       .catch(() => {
-        if (!cancelled) setProducts([]);
+        // Keep the build-time snapshot, if this page has one.
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingProducts(false);
       });
     return () => {
       cancelled = true;
@@ -112,21 +115,17 @@ export default function VeneerCategoryPage({ slug }: { slug: string }) {
   const config: CategoryPageConfig | null = useMemo(() => {
     if (!category) return null;
     return {
-      title: `${category.title} in Nagpur | M Bros Veneers`,
-      h1: category.title,
-      subtitle: category.description,
-      description: category.description,
-      canonical: `https://mbrosveneers.com/veneers/${category.id}`,
-      ogTitle: `${category.title} in Nagpur | M Bros Veneers`,
-      ogDesc: category.description,
+      h1: categoryHeading(category),
+      subtitle: categoryDescription(category),
       heroImage: category.image || FALLBACK_HERO,
     };
   }, [category]);
 
   useEffect(() => {
-    if (config) applyCategorySeo(config);
+    if (category) applyRouteSeo(categorySeo(category));
+    else if (hasResolvedLiveCategories) applyRouteSeo(notFoundSeo());
     window.scrollTo(0, 0);
-  }, [config]);
+  }, [category, hasResolvedLiveCategories]);
 
   // Unknown slug (wait for live categories before showing 404 in case a new
   // category was just added in the CMS).
@@ -221,11 +220,6 @@ export default function VeneerCategoryPage({ slug }: { slug: string }) {
           </a>
         </div>
 
-        {/* Description */}
-        <div className="max-w-3xl mb-20">
-          <p className="text-wood-light text-lg font-light leading-relaxed">{config.description}</p>
-        </div>
-
         {/* Product grid — live showroom stock when published, CMS items otherwise */}
         <section aria-labelledby="products-heading" className="mb-24">
           <h2 id="products-heading" className="text-3xl md:text-4xl font-serif text-white mb-12">
@@ -235,7 +229,9 @@ export default function VeneerCategoryPage({ slug }: { slug: string }) {
               <>Featured <span className="italic text-gold">Collection</span></>
             )}
           </h2>
-          {gridItems.length === 0 ? (
+          {gridItems.length === 0 && isLoadingProducts ? (
+            <p role="status" className="text-wood-light text-lg font-light">Loading current stock…</p>
+          ) : gridItems.length === 0 ? (
             <p className="text-wood-light text-lg font-light">
               Nothing from this collection is published online right now — new lots arrive weekly.
               Call {settings.phoneDisplay} or visit the Lakadganj showroom to see what just came in.
@@ -267,6 +263,8 @@ export default function VeneerCategoryPage({ slug }: { slug: string }) {
             </a>
           </div>
         </section>
+
+        {CATEGORY_GUIDES[slug] && <GuideContent {...CATEGORY_GUIDES[slug]} />}
 
         {/* CTA */}
         <section aria-labelledby="contact-cta" className="bg-wood-medium/20 border border-wood-light/10 p-10 md:p-16">
