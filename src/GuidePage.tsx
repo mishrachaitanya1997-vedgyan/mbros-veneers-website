@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { MapPin, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EnquiryDialog } from '@/components/EnquiryDialog';
@@ -6,7 +6,7 @@ import { fetchCatalogProducts, type CatalogProduct } from './catalog/api';
 import { overallPriceRange, priceRows, STOCK_FILTERS } from './catalog/pricing';
 import { getSeedProducts } from './catalog/seed';
 import { formatSellingPrice } from './Catalogue';
-import { GUIDES, type Guide } from './content/guides';
+import { GUIDES, guideTrail, type Guide } from './content/guides';
 import { SITE_SETTINGS } from './content/siteSettings';
 import { DataTable, GuideContent } from './GuideContent';
 import { spaClick } from './navigate';
@@ -97,10 +97,12 @@ export default function GuidePage({ path }: { path: string; key?: string }) {
       <main className="container mx-auto px-6 py-10 md:py-14">
         <nav aria-label="Breadcrumb" className="mb-14 text-sm text-wood-cream/70">
           <ol className="flex flex-wrap items-center gap-2">
-            <li><a href="/" onClick={spaClick('/')} className="hover:text-gold">Home</a></li>
-            <li aria-hidden="true">/</li>
-            <li><a href="/catalogue" onClick={spaClick('/catalogue')} className="hover:text-gold">Catalogue</a></li>
-            <li aria-hidden="true">/</li>
+            {guideTrail(path).slice(0, -1).map((step) => (
+              <Fragment key={step.path}>
+                <li><a href={step.path} onClick={spaClick(step.path)} className="hover:text-gold">{step.name}</a></li>
+                <li aria-hidden="true">/</li>
+              </Fragment>
+            ))}
             <li aria-current="page" className="text-gold">{guide.name}</li>
           </ol>
         </nav>

@@ -2,10 +2,13 @@
 // and the extra text on catalogue collection pages. Prices are never written
 // here: they are calculated from live lots (catalog/pricing.ts).
 import type { StockFilter } from '../catalog/pricing';
+import { BOARD_GUIDES } from './boardGuides';
 
 export type GuideSection = { heading: string; paragraphs?: string[]; bullets?: string[]; table?: { head: string[]; rows: string[][] } };
 export type Faq = { question: string; answer: string };
 export type Guide = {
+  /** 'boards' pages cover plywood, laminate and panels, which are not in the online catalogue. */
+  topic?: 'boards';
   /** Short name for links and breadcrumbs. */
   name: string;
   title: string;
@@ -59,7 +62,7 @@ export const GUIDES: Record<string, Guide> = {
       { question: 'Why do some veneers say price on request?', answer: 'Those lots do not have a published rate yet, or the price depends on size and quantity. Call the showroom with the lot name and we will confirm it.' },
       SIZE_FAQ,
     ],
-    related: ['/veneers/teak', '/veneers/walnut', '/veneer-vs-laminate', '/veneer-polish-guide'],
+    related: ['/veneers/teak', '/veneers/walnut', '/veneer-sheet-size-thickness', '/veneer-vs-laminate', '/plywood-nagpur'],
   },
   '/veneers/teak': {
     name: 'Teak veneer',
@@ -218,7 +221,7 @@ export const GUIDES: Record<string, Guide> = {
       { question: 'Which lasts longer, veneer or laminate?', answer: 'Both can last for many years in the right place. Laminate handles rough use better, while veneer can be sanded lightly and repolished by a skilled polisher.' },
       { question: 'Can I mix veneer and laminate in one room?', answer: 'Yes. A common approach is veneer on the surfaces you see most and a plain laminate on the sides and insides.' },
     ],
-    related: ['/veneer-price-nagpur', '/veneer-polish-guide', '/veneer-for-doors', '/veneers/teak'],
+    related: ['/laminates-nagpur', '/veneer-vs-plywood', '/veneer-price-nagpur', '/veneer-polish-guide', '/veneers/teak'],
   },
   '/veneer-for-doors': {
     name: 'Veneer for doors',
@@ -253,7 +256,7 @@ export const GUIDES: Record<string, Guide> = {
       { question: 'Can veneer be fixed on an old flush door?', answer: 'Often, yes, if the door is flat, dry and sound. Your carpenter should check the extra thickness at the hinges, lock and frame.' },
       { question: 'Which polish should I use on a veneered door?', answer: 'PU is widely chosen for doors because it is durable. Always approve a sample on an offcut of your own veneer.' },
     ],
-    related: ['/veneers/teak', '/veneers/walnut', '/veneer-polish-guide', '/veneers/solidwood-fluted-veneer'],
+    related: ['/veneers/teak', '/veneers/walnut', '/veneer-for-wardrobes', '/veneer-polish-guide', '/veneers/solidwood-fluted-veneer'],
   },
   '/veneer-polish-guide': {
     name: 'Veneer polish guide',
@@ -339,9 +342,20 @@ export const GUIDES: Record<string, Guide> = {
       { question: 'Do customers from Wardha, Amravati or Chandrapur need an appointment?', answer: 'No. We are open Monday to Saturday, 10:30 am to 8 pm, and closed on Sunday. Calling first helps us keep suitable sheets ready.' },
       { question: 'Can I choose from photos?', answer: 'Photos are good for making a shortlist. For natural veneer, we recommend seeing the actual sheets, because colour and grain differ from lot to lot.' },
     ],
-    related: ['/catalogue', '/veneer-price-nagpur', '/veneer-for-doors', '/veneer-vs-laminate'],
+    related: ['/catalogue', '/veneer-price-nagpur', '/plywood-nagpur', '/wall-panels-nagpur'],
   },
+  ...BOARD_GUIDES,
 };
+
+/** Breadcrumb trail for a guide, shared by the page and its structured data. */
+export function guideTrail(path: string): { name: string; path: string }[] {
+  const guide = GUIDES[path];
+  return [
+    { name: 'Home', path: '/' },
+    ...(guide.topic === 'boards' ? [] : [{ name: 'Catalogue', path: '/catalogue' }]),
+    { name: guide.name, path },
+  ];
+}
 
 export type CategoryGuide = { heading: string; seoTitle: string; sections: GuideSection[]; faqs: Faq[]; related: string[] };
 
@@ -395,7 +409,7 @@ export const CATEGORY_GUIDES: Record<string, CategoryGuide> = {
       { heading: 'Plan these details', bullets: ['Groove width: narrow flutes look delicate, wide flutes look bolder.', 'Where panels join, so the rhythm of the grooves is not broken.', 'Lighting from above or the side, which brings out the texture.', 'Cleaning: grooves hold more dust than a flat panel.'] },
     ],
     faqs: [{ question: 'Fluted veneer or PVC fluted panel?', answer: 'Veneer gives a real wood surface for dry interiors. PVC and WPC are better where there is moisture or a tight budget.' }, { question: 'Can fluted veneer be used on doors?', answer: 'Yes, on interior and sheltered doors. Allow for the panel thickness at the frame, lock and handle.' }],
-    related: ['/veneers/louvre', '/veneer-for-doors', '/veneers/textured-veneer', '/veneer-polish-guide'],
+    related: ['/wall-panels-nagpur', '/veneers/louvre', '/veneer-for-doors', '/veneers/textured-veneer', '/veneer-polish-guide'],
   },
   'textured-veneer': {
     heading: 'Textured and Embossed Veneers',
@@ -444,7 +458,7 @@ export const CATEGORY_GUIDES: Record<string, CategoryGuide> = {
     seoTitle: 'Louvre (Louver) Panels in Nagpur | M Bros Veneers',
     sections: [{ heading: 'Louvre panels for modern walls', paragraphs: ['Louvre panels, also spelt louvers, use evenly spaced slats to add depth. They are popular behind TVs, beds and reception desks, and as partitions.'] }, { heading: 'Measure these first', bullets: ['Wall height and finished panel height', 'Switches, sockets and lights', 'Skirting and ceiling joints', 'Whether the wall is dry, because damp must be fixed first'] }],
     faqs: [{ question: 'What is the difference between louvre and fluted panels?', answer: 'Louvres usually have distinct slats with gaps or deep channels. Fluted panels have a continuous surface with repeated grooves.' }],
-    related: ['/veneers/solidwood-fluted-veneer', '/veneers/wpc-cladding', '/veneers/planks', '/catalogue'],
+    related: ['/wall-panels-nagpur', '/veneers/solidwood-fluted-veneer', '/veneers/wpc-cladding', '/catalogue'],
   },
   'exterior-wall-cladding': {
     heading: 'Exterior Wall Cladding',
@@ -458,7 +472,7 @@ export const CATEGORY_GUIDES: Record<string, CategoryGuide> = {
     seoTitle: 'WPC Cladding & Wall Panels in Nagpur | M Bros Veneers',
     sections: [{ heading: 'What is WPC?', paragraphs: ['WPC means wood plastic composite. It combines wood fibre and plastic to handle moisture better than ordinary wood panels.'] }, { heading: 'Choosing WPC panels', bullets: ['Check whether the panel is meant for interior or exterior use.', 'Compare thickness, profile and colour in daylight.', 'Follow the recommended gaps, since panels expand in heat.'] }],
     faqs: [{ question: 'Is WPC the same as wood veneer?', answer: 'No. WPC is a moulded composite. Veneer has a surface of real sliced wood and is mainly for interiors.' }],
-    related: ['/veneers/exterior-wall-cladding', '/veneers/louvre', '/veneers/solidwood-fluted-veneer', '/veneer-vs-laminate'],
+    related: ['/wall-panels-nagpur', '/veneers/exterior-wall-cladding', '/veneers/louvre', '/veneers/solidwood-fluted-veneer'],
   },
   'ombr-veneer-gradient-veneer': {
     heading: 'Ombré and Gradient Veneers',

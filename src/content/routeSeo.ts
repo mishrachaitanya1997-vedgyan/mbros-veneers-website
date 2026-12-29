@@ -2,7 +2,7 @@
 // robots and structured data. Used twice: at build time to write static HTML
 // (prerender/plugin.ts) and in the browser on SPA navigation (seo.ts).
 import type { CatalogCategory } from '../catalog/api';
-import { CATEGORY_GUIDES, GUIDES, type Faq } from './guides';
+import { CATEGORY_GUIDES, GUIDES, guideTrail, type Faq } from './guides';
 import { SITE_SETTINGS, type SiteSettings } from './siteSettings';
 
 export const SITE_ORIGIN = 'https://mbrosveneers.com';
@@ -150,9 +150,9 @@ export function categorySeo(category: CatalogCategory): RouteSeo {
 export function getRouteSeo(path: string, categories: CatalogCategory[]): RouteSeo {
   if (path === '/') {
     return {
-      title: 'Wood Veneers in Nagpur | M Bros Veneers Showroom',
+      title: 'Wood Veneers in Nagpur | M Bros Veneers & Ply Showroom',
       description:
-        "Nagpur's leading veneer showroom. Shop 200+ natural & decorative veneer sheets for furniture, doors, cabinets & interiors. Trusted by architects since 1990.",
+        'Veneer and plywood showroom in Lakadganj, Nagpur. See teak, oak, walnut, burl and fluted veneer sheets, plywood and laminates. Open Mon to Sat, 10:30 to 8.',
       canonical: `${SITE_ORIGIN}/`,
       robots: INDEXABLE,
       jsonLd: { collections: collectionsSchema(categories) },
@@ -182,11 +182,7 @@ export function getRouteSeo(path: string, categories: CatalogCategory[]): RouteS
       canonical: `${SITE_ORIGIN}${path}`,
       robots: INDEXABLE,
       jsonLd: {
-        breadcrumbs: breadcrumbSchema([
-          { name: 'Home', path: '/' },
-          { name: 'Catalogue', path: '/catalogue' },
-          { name: guide.name, path },
-        ]),
+        breadcrumbs: breadcrumbSchema(guideTrail(path)),
         ...(guide.faqs.length ? { faq: faqSchema(guide.faqs) } : {}),
       },
     };

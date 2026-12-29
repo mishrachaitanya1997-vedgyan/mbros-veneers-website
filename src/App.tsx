@@ -5,6 +5,7 @@ import VeneerCategoryPage from './VeneerCategoryPage';
 import SharedProjectPage from './SharedProjectPage';
 import GuidePage from './GuidePage';
 import { GUIDES } from './content/guides';
+import { GUIDE_GROUPS, SiteLinks } from './SiteLinks';
 import { navigate, spaClick } from './navigate';
 import { PrivacyPolicyPage, PrivacyChoicesPage, TermsOfUsePage, SupportPage } from './LegalPages';
 import { motion, AnimatePresence } from 'motion/react';
@@ -1329,19 +1330,26 @@ const GuideLinks = () => (
     <div className="container mx-auto px-6 grid lg:grid-cols-3 gap-12">
       <div>
         <h2 id="guides-heading" className="text-4xl md:text-5xl font-serif text-white mb-6">
-          Plan your <span className="italic text-gold">veneer</span>
+          Plan your <span className="italic text-gold">project</span>
         </h2>
-        <p className="text-wood-cream/80 leading-relaxed">Prices, wood types and practical advice before you visit.</p>
+        <p className="text-wood-cream/80 leading-relaxed">Prices, wood types, plywood grades and practical advice before you visit.</p>
       </div>
-      <ul className="lg:col-span-2 grid sm:grid-cols-2 gap-x-12">
-        {Object.entries(GUIDES).map(([path, guide]) => (
-          <li key={path} className="border-b border-wood-light/20">
-            <a href={path} onClick={spaClick(path)} className="flex justify-between items-center py-5 text-xl font-serif hover:text-gold transition-colors">
-              {guide.name} <ArrowRight className="w-4 h-4 text-gold" aria-hidden="true" />
-            </a>
-          </li>
+      <div className="lg:col-span-2 space-y-12">
+        {GUIDE_GROUPS.map((group) => (
+          <div key={group.heading}>
+            <h3 className="text-2xl font-serif text-gold mb-2">{group.heading}</h3>
+            <ul className="grid sm:grid-cols-2 gap-x-12">
+              {group.links.map(({ path, name }) => (
+                <li key={path} className="border-b border-wood-light/20">
+                  <a href={path} onClick={spaClick(path)} className="flex justify-between items-center py-4 text-xl font-serif hover:text-gold transition-colors">
+                    {name} <ArrowRight className="w-4 h-4 text-gold shrink-0" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
-      </ul>
+      </div>
     </div>
   </section>
 );
@@ -1521,6 +1529,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
           <Footer />
         </>
       )}
+      {(isGuide || isCatalogue || isVeneerPage) && <SiteLinks currentPath={currentPath} />}
     </div>
   );
 }
