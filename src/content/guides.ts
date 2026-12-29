@@ -18,6 +18,7 @@ export type Guide = {
   sections: GuideSection[];
   faqs: Faq[];
   stock?: StockFilter;
+  stockHeading?: string;
   priceTable?: boolean;
   related: string[];
 };
@@ -154,7 +155,7 @@ export const GUIDES: Record<string, Guide> = {
       { question: 'Is there a less expensive walnut look?', answer: 'Engineered walnut-look veneer is an alternative with a more regular grain. Compare the two side by side before deciding.' },
       SIZE_FAQ,
     ],
-    related: ['/veneers/burl', '/veneers/recon-veneer', '/veneer-price-nagpur', '/veneers/oak'],
+    related: ['/mikasa-veneer-nagpur', '/veneers/burl', '/veneers/recon-veneer', '/veneer-price-nagpur', '/veneers/oak'],
   },
   '/veneers/burl': {
     name: 'Burl veneer',
@@ -180,6 +181,83 @@ export const GUIDES: Record<string, Guide> = {
       SIZE_FAQ,
     ],
     related: ['/veneers/walnut', '/veneers/recon-veneer', '/veneers/marquetry-veneer', '/veneer-price-nagpur'],
+  },
+  '/veneers/sucupira': {
+    name: 'Sucupira veneer',
+    title: 'Sucupira Veneer in Nagpur: Natural & Dyed Grey | M Bros',
+    description: 'See natural and dyed grey sucupira veneer sheets in Nagpur. Compare the grain, colour and sizes of current lots at M Bros Veneers, Lakadganj.',
+    h1: 'Sucupira Veneer in Nagpur',
+    intro: 'Sucupira is a South American hardwood with fine, broken streaks running through a deep brown base. It gives a wall texture and movement without a loud pattern.',
+    stock: 'sucupira',
+    sections: [
+      {
+        heading: 'Natural or dyed sucupira?',
+        paragraphs: [
+          'Natural sucupira is warm, dark brown with lighter streaks. It suits formal living rooms, cabins and main doors.',
+          'Dyed grey sucupira keeps the same streaked grain in a cooler shade. It works well with grey tiles, stone and black metal, where a brown wood can look out of place.',
+        ],
+      },
+      { heading: 'Where sucupira works well', bullets: ['TV and headboard walls', 'Office cabins and reception panelling', 'Wardrobe shutters, with the grain running vertically', 'Doors with black or brushed metal handles'] },
+      {
+        heading: 'Before you choose',
+        bullets: [
+          'Step back 8 to 10 feet from the full sheet. The fine streaks blend into one tone at a distance.',
+          'Take all the sheets for a wall from one lot, mainly for dyed grey, because shades can differ between batches.',
+          'Ask your polisher for a matt sample. Gloss can make the open grain look uneven.',
+          WET_TEST,
+        ],
+      },
+    ],
+    faqs: [
+      { question: 'Is dyed sucupira real wood?', answer: 'Yes. It is real sucupira veneer coloured with dye, so the natural grain stays visible.' },
+      { question: 'What does crown cut mean?', answer: 'Crown cut veneer is sliced so that the grain shows arches or flame shapes. Quarter cut shows straighter lines.' },
+      SIZE_FAQ,
+    ],
+    related: ['/veneers/dyed-veneer', '/veneers/natural-veneer', '/veneer-for-wardrobes', '/veneer-price-nagpur'],
+  },
+  '/mikasa-veneer-nagpur': {
+    name: 'Mikasa veneers in Nagpur',
+    title: 'Mikasa (Decowood) Veneers in Nagpur | M Bros Veneers & Ply',
+    description: 'Looking for Mikasa Decowood veneers in Nagpur? See teak, American walnut, white oak, smoked oak and dyed sheets at M Bros Veneers & Ply, Lakadganj.',
+    h1: 'Mikasa Veneers in Nagpur',
+    intro: 'We stock Mikasa veneers from Greenlam, which many carpenters and designers still call Decowood. Below are the Mikasa lots now in our catalogue.',
+    stock: 'mikasa',
+    stockHeading: 'Mikasa veneer lots at our showroom',
+    sections: [
+      {
+        heading: 'Choosing from the Mikasa range',
+        bullets: [
+          'Teak: warm and familiar, for doors, wardrobes and pooja rooms',
+          'American walnut: rich brown, for feature walls, cabins and headboards',
+          'White oak: pale and open grained, for light modern homes',
+          'Smoked oak: deep brown, for a darker, formal look',
+          'Dyed veneer: real grain in shades that match grey or beige interiors',
+        ],
+      },
+      {
+        heading: 'Bring the catalogue name, then see the lot',
+        paragraphs: [
+          'A catalogue photo shows the character of a design. The sheets we have come from one particular lot, and natural wood changes from lot to lot. Bring the name or code you like, and we will show you the closest sheets in stock.',
+          'If your design is not here, call us with its name and the number of sheets. We will tell you if we can arrange it and how long it may take.',
+        ],
+      },
+      {
+        heading: 'Check before you pay',
+        bullets: [
+          'The brand, design name and lot number on your quotation',
+          'The sheet size: 8x4 or 10x4',
+          'That all sheets for one room come from the same lot',
+          WET_TEST,
+        ],
+      },
+    ],
+    faqs: [
+      { question: 'Are Mikasa and Decowood veneers the same?', answer: 'Decowood is the older name of the Greenlam veneer brand that is now sold as Mikasa. Many people use both names together.' },
+      { question: 'What is the price of Mikasa veneer?', answer: 'It depends on the species, cut and lot. Lots with a published rate show it on this page, before GST. Call us for the others.' },
+      { question: 'Do you keep the complete Mikasa catalogue?', answer: 'No showroom holds every design in stock all the time. This page shows our current published lots, and we can check on other designs for you.' },
+      SIZE_FAQ,
+    ],
+    related: ['/veneers/walnut', '/veneers/teak', '/veneers/oak', '/veneer-price-nagpur', '/veneers/dyed-veneer'],
   },
   '/veneer-vs-laminate': {
     name: 'Veneer vs laminate',
@@ -389,7 +467,7 @@ export const CATEGORY_GUIDES: Record<string, CategoryGuide> = {
       { heading: 'Tips for dyed veneer', bullets: ['Pick the shade next to your flooring and wall paint.', 'Order the full quantity together, because shades can differ between batches.', 'Use a clear finish and keep it out of strong direct sun.'] },
     ],
     faqs: [{ question: 'Is dyed veneer real wood?', answer: 'Yes. It is a wood veneer that has been coloured with dye.' }, SIZE_FAQ],
-    related: ['/veneers/recon-veneer', '/veneers/fumed-veneer', '/veneer-price-nagpur', '/veneer-polish-guide'],
+    related: ['/veneers/sucupira', '/veneers/recon-veneer', '/veneers/fumed-veneer', '/veneer-price-nagpur'],
   },
   'recon-veneer': {
     heading: 'Engineered (Recon) Veneers',

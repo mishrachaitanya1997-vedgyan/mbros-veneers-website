@@ -338,6 +338,8 @@ export const BOARD_GUIDES: Record<string, Guide> = {
     title: 'Veneer Sheet Size & Thickness in Feet and mm | M Bros',
     description: 'Standard veneer sheet sizes in feet and mm (8x4, 10x4), usual thickness, area covered, and an easy way to work out how many sheets you need.',
     h1: 'Veneer Sheet Size and Thickness',
+    stock: 'tenByFour',
+    stockHeading: '10x4 ft veneer sheets in our catalogue',
     intro: 'The most common veneer sheet is 8x4 ft, about 2440 x 1220 mm. In India, decorative veneer is usually sold on a thin plywood backing, about 3.5 to 4 mm thick in total.',
     sections: [
       {

@@ -13,6 +13,7 @@ import {
   type CatalogCategory,
   type CatalogProduct,
 } from './catalog/api';
+import { lotName } from './catalog/lotName';
 import { getSeedProducts } from './catalog/seed';
 import { SQ_FT_PER_SQ_M } from './catalog/pricing';
 import { isPolishedRender, polishedUrlForItem, thumbnailUrlFor } from './catalog/imageUrl';
@@ -60,7 +61,7 @@ export function toCatalogueItem(product: CatalogProduct, index: number): Catalog
   if (images.length === 0) return null;
   return {
     id: product.lotId,
-    title: product.title || `Veneer Lot ${product.lotNo ?? index + 1}`,
+    title: lotName(product) || `Veneer Lot ${index + 1}`,
     tag: product.tag || 'In Stock',
     image: images[0],
     imageUrls: images,
@@ -74,6 +75,9 @@ export function toCatalogueItem(product: CatalogProduct, index: number): Catalog
     polishPreview: product.polishPreview === true,
   };
 }
+
+/** Name plus lot number, so staff can find the exact lot from an enquiry. */
+const withLot = (item: CatalogueItem) => (item.lotNo ? `${item.title} (lot ${item.lotNo})` : item.title);
 
 const SPLIT_THUMB_HAIRLINE = 'absolute inset-y-0 left-1/2 w-px bg-white/80';
 
@@ -545,14 +549,14 @@ export default function Catalogue() {
                   </div>
                 )}
 
-                <EnquiryDialog defaultMessage={`Hi, I would like to request pricing for the ${selectedItem.title} veneer. Please let me know the details.`}>
+                <EnquiryDialog defaultMessage={`Hi, I would like to request pricing for the ${withLot(selectedItem)} veneer. Please let me know the details.`}>
                   <Button
                       className="w-full bg-gold text-wood-dark hover:bg-white transition-all duration-300 rounded-none py-6 uppercase tracking-[0.2em] font-bold"
                     >
                       Request Pricing
                   </Button>
                 </EnquiryDialog>
-                <DownloadImageDialog imageUrl={activeImage ?? selectedItem.image} productTitle={selectedItem.title}>
+                <DownloadImageDialog imageUrl={activeImage ?? selectedItem.image} productTitle={withLot(selectedItem)}>
                   <Button
                     variant="outline"
                     className="w-full mt-3 bg-transparent border-white/30 text-white hover:bg-white/10 hover:text-white rounded-none py-6 uppercase tracking-[0.2em] font-bold"

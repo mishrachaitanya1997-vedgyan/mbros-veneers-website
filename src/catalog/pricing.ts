@@ -1,4 +1,5 @@
 import type { CatalogProduct } from './api';
+import { sheetSize } from './lotName';
 
 export const SQ_FT_PER_SQ_M = 10.7639;
 
@@ -6,10 +7,15 @@ const rupees = (value: number) => `₹${Math.round(value).toLocaleString('en-IN'
 const range = (min: number, max: number) =>
   Math.round(min) === Math.round(max) ? rupees(min) : `${rupees(min)} to ${rupees(max)}`;
 
-const searchText = (p: CatalogProduct) => `${p.title ?? ''} ${p.tag ?? ''} ${p.description ?? ''}`.toLowerCase();
+const searchText = (p: CatalogProduct) => `${p.variantName ?? ''} ${p.title ?? ''} ${p.tag ?? ''} ${p.description ?? ''}`.toLowerCase();
+// Titles of dyed lots name one shared product, so only the lot's own name says which wood it is.
+const ownName = (p: CatalogProduct) => `${p.variantName ?? ''} ${p.tag ?? ''}`.toLowerCase();
+// Lots recorded in inventory with Mikasa / Greenlam as the supplier (checked 29 Dec 2026).
+// The public API does not expose suppliers. Sold-out lots drop off by themselves; add new ones here.
+const MIKASA_LOTS = new Set(['AMC-162', 'AMC 158', '55', 'TEMP-01', '0105', '0130', '0188/29']);
 const isNatural = (p: CatalogProduct) => p.catalogueCategoryId === 'natural-veneer';
 
-export type StockFilter = 'teak' | 'oak' | 'walnut' | 'burl';
+export type StockFilter = 'teak' | 'oak' | 'walnut' | 'burl' | 'sucupira' | 'mikasa' | 'tenByFour';
 
 /** Lots for a wood-species page. Teak and walnut mean the natural species, not lookalikes. */
 export const STOCK_FILTERS: Record<StockFilter, (p: CatalogProduct) => boolean> = {
@@ -17,6 +23,9 @@ export const STOCK_FILTERS: Record<StockFilter, (p: CatalogProduct) => boolean> 
   walnut: (p) => isNatural(p) && /\bwalnut\b/.test(searchText(p)),
   oak: (p) => /\boak\b/.test(searchText(p)),
   burl: (p) => /\b(burl|radica)\b/.test(searchText(p)),
+  sucupira: (p) => /\bsucupira\b/.test(ownName(p)),
+  mikasa: (p) => MIKASA_LOTS.has(p.lotNo ?? ''),
+  tenByFour: (p) => sheetSize(p) === '10x4 ft',
 };
 
 const GROUPS: { label: string; href: string; match: (p: CatalogProduct) => boolean }[] = [

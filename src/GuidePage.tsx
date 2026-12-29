@@ -3,6 +3,7 @@ import { MapPin, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EnquiryDialog } from '@/components/EnquiryDialog';
 import { fetchCatalogProducts, type CatalogProduct } from './catalog/api';
+import { lotName, sheetSize } from './catalog/lotName';
 import { overallPriceRange, priceRows, STOCK_FILTERS } from './catalog/pricing';
 import { getSeedProducts } from './catalog/seed';
 import { formatSellingPrice } from './Catalogue';
@@ -44,29 +45,22 @@ function PriceTable({ products }: { products: CatalogProduct[] }) {
   );
 }
 
-/** Natural lots carry their species in the tag; other collections carry a design name after the dash. */
-function lotLabel(p: CatalogProduct): string {
-  const hasTag = p.tag && p.tag.toLowerCase() !== 'veneer';
-  if (p.catalogueCategoryId === 'natural-veneer' && hasTag) return p.tag!;
-  return p.title?.split(' - ').slice(1).join(' - ') || p.title || 'Veneer';
-}
-
-function StockGrid({ name, products }: { name: string; products: CatalogProduct[] }) {
+function StockGrid({ heading, products }: { heading: string; products: CatalogProduct[] }) {
   return (
     <section aria-labelledby="stock-heading" className="mb-20">
-      <h2 id="stock-heading" className="text-3xl md:text-4xl font-serif text-white mb-8">{name} in our catalogue</h2>
+      <h2 id="stock-heading" className="text-3xl md:text-4xl font-serif text-white mb-8">{heading}</h2>
       <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
         {products.map((p) => {
-          const label = lotLabel(p);
+          const label = lotName(p);
           return (
             <li key={p.lotId}>
               {p.primaryImageUrl && (
                 <img src={p.primaryImageUrl} alt={`${label} veneer sheet, lot ${p.lotNo ?? ''}, at M Bros Veneers Nagpur`}
                   className="w-full aspect-[4/3] object-cover mb-4 bg-black" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
               )}
-              <h3 className="text-xl font-serif text-white capitalize">{label?.toLowerCase()}</h3>
+              <h3 className="text-xl font-serif text-white">{label}</h3>
               <p className="text-wood-cream/75">{formatSellingPrice(p.sellingPricePerSqM) ?? 'Ask for price'}</p>
-              {p.lotNo && <p className="text-sm text-wood-cream/60">Lot {p.lotNo}</p>}
+              <p className="text-sm text-wood-cream/60">{[sheetSize(p), p.lotNo && `Lot ${p.lotNo}`].filter(Boolean).join(' · ')}</p>
             </li>
           );
         })}
@@ -112,7 +106,7 @@ export default function GuidePage({ path }: { path: string; key?: string }) {
         </header>
 
         {guide.priceTable && <PriceTable products={products} />}
-        {stock.length > 0 && <StockGrid name={guide.name} products={stock} />}
+        {stock.length > 0 && <StockGrid heading={guide.stockHeading ?? `${guide.name} in our catalogue`} products={stock} />}
         <GuideContent sections={guide.sections} faqs={guide.faqs} related={guide.related} />
 
         <section aria-labelledby="visit-heading" className="bg-wood-medium/20 border border-wood-light/10 p-8 md:p-14">

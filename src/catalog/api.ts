@@ -24,6 +24,7 @@ export type CatalogCategory = {
 export type CatalogProduct = {
   lotId: string;
   title?: string;
+  variantName?: string | null;
   tag?: string;
   lotNo?: string;
   veneerType?: string | null;
