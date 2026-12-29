@@ -257,7 +257,56 @@ export const GUIDES: Record<string, Guide> = {
       { question: 'Do you keep the complete Mikasa catalogue?', answer: 'No showroom holds every design in stock all the time. This page shows our current published lots, and we can check on other designs for you.' },
       SIZE_FAQ,
     ],
-    related: ['/veneers/walnut', '/veneers/teak', '/veneers/oak', '/veneer-price-nagpur', '/veneers/dyed-veneer'],
+    related: ['/alpi-veneer-nagpur', '/veneers/walnut', '/veneers/teak', '/veneers/oak', '/veneer-price-nagpur'],
+  },
+  // Owner confirmed Alpi stock on 29 Dec 2026 but not which lots, so none are listed here.
+  '/alpi-veneer-nagpur': {
+    name: 'Alpi veneers in Nagpur',
+    title: 'Alpi Veneers in Nagpur | M Bros Veneers & Ply, Lakadganj',
+    description: 'Looking for Alpi veneer in Nagpur? Learn how this Italian engineered wood veneer differs from natural veneer, and ask M Bros Veneers what is in stock.',
+    h1: 'Alpi Veneers in Nagpur',
+    intro: 'Alpi is an Italian maker of engineered wood veneer. We keep selected Alpi designs at our Lakadganj showroom. Stock changes, so call us with the design you want before you visit.',
+    sections: [
+      {
+        heading: 'What makes Alpi veneer different',
+        paragraphs: [
+          'Natural veneer is sliced straight from a log. Alpi veneer is also real wood, but thin layers are dyed, pressed into a block and sliced again. This gives a planned colour and pattern that repeats from sheet to sheet.',
+          'The company was founded in Italy in 1919 and introduced its composite veneer, Alpilignum, in 1961. Its range runs from quiet wood grains to patterns created with well-known designers.',
+        ],
+      },
+      {
+        heading: 'Alpi or natural veneer?',
+        table: {
+          head: ['', 'Alpi engineered veneer', 'Natural veneer'],
+          rows: [
+            ['Grain', 'Planned and consistent', 'Different in every sheet'],
+            ['Matching', 'Easier across many panels', 'Needs sheets from the same lot'],
+            ['Designs', 'Wood grains, greys and graphic patterns', 'What the tree gives you'],
+            ['Best for', 'Offices, hotels, long wardrobes and repeated doors', 'One-of-a-kind walls, doors and furniture'],
+          ],
+        },
+      },
+      {
+        heading: 'How to ask for a design',
+        bullets: [
+          'Note the design name and code from the Alpi catalogue. Codes look like 10.65 or 18.62.',
+          'Tell us the number of sheets and the size you need.',
+          'Ask us to confirm that the sheet offered is Alpi, and have the brand and code written on your quotation.',
+          'Approve a polished sample. Even a clear polish changes the shade.',
+        ],
+      },
+      {
+        heading: 'If your design is not in stock',
+        paragraphs: ['Ask us whether it can be arranged, how long it may take and the smallest quantity you can order. We can also show you other engineered veneers with a similar look, so you can compare the design and price.'],
+      },
+    ],
+    faqs: [
+      { question: 'Is Alpi veneer real wood?', answer: 'Yes. It is made from real wood layers that are dyed, pressed and sliced again. The pattern is designed, but the material is wood.' },
+      { question: 'What is the price of Alpi veneer in Nagpur?', answer: 'It depends on the design, sheet size and quantity. Call us with the Alpi code, and we will give you a current rate.' },
+      { question: 'Are all engineered veneers made by Alpi?', answer: 'No. Engineered or recon veneer is a type of product made by several companies. Alpi is one brand, so check the brand name if it matters to you.' },
+      { question: 'Does Alpi veneer need polish?', answer: 'Unfinished sheets do. Some products come already finished, so check which one you are buying.' },
+    ],
+    related: ['/veneers/recon-veneer', '/mikasa-veneer-nagpur', '/veneer-for-wardrobes', '/veneer-polish-guide'],
   },
   '/veneer-vs-laminate': {
     name: 'Veneer vs laminate',
@@ -477,7 +526,7 @@ export const CATEGORY_GUIDES: Record<string, CategoryGuide> = {
       { heading: 'Natural or engineered?', bullets: ['Choose natural when you want each sheet to be one of a kind.', 'Choose engineered when many panels must look alike, such as offices, hotels and long wardrobes.', 'Engineered veneer also offers patterns that do not occur in nature.'] },
     ],
     faqs: [{ question: 'Is recon veneer artificial?', answer: 'It is made from real wood, but the grain pattern is designed and not grown.' }, { question: 'Does recon veneer need polish?', answer: 'Unfinished sheets do. Prefinished sheets are supplied ready to fix, so check which one you are buying.' }, SIZE_FAQ],
-    related: ['/veneers/burl', '/veneers/dyed-veneer', '/veneer-price-nagpur', '/veneer-vs-laminate'],
+    related: ['/alpi-veneer-nagpur', '/veneers/burl', '/veneers/dyed-veneer', '/veneer-price-nagpur'],
   },
   'solidwood-fluted-veneer': {
     heading: 'Fluted Veneer Panels',
