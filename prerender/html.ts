@@ -1,9 +1,10 @@
 // Turns the built index.html into a finished page. Shared by the build
 // (plugin.ts) and by the worker that renders newly uploaded veneers (worker.ts).
 import type { CatalogSeed } from '../src/catalog/seed';
+import { SITE_ORIGIN } from '../src/content/origin';
 import type { RouteSeo } from '../src/content/routeSeo';
 
-export const escapeHtml = (value: string) =>
+const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // `<` must not appear raw inside a <script> body.
 const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
@@ -67,12 +68,11 @@ export function buildPage(
   return isHome ? html : html.replace(HERO_PRELOAD, '');
 }
 
-export type SitemapEntry = { loc: string; images?: string[] };
-
-export function sitemapXml(entries: SitemapEntry[]): string {
-  const urls = entries.map(({ loc, images = [] }) => {
+export function sitemapXml(routes: string[], veneers: { path: string; images: string[] }[]): string {
+  const entries = [...routes.map((path) => ({ path, images: [] as string[] })), ...veneers];
+  const urls = entries.map(({ path, images }) => {
     const pictures = images.map((url) => `<image:image><image:loc>${escapeHtml(url)}</image:loc></image:image>`).join('');
-    return `  <url><loc>${escapeHtml(loc)}</loc>${pictures}</url>`;
+    return `  <url><loc>${escapeHtml(SITE_ORIGIN + path)}</loc>${pictures}</url>`;
   });
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +

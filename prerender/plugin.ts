@@ -31,6 +31,24 @@ async function fetchJson<T>(url: string): Promise<T> {
   throw lastError;
 }
 
+const HISTORY_FILE = 'veneer-history.json';
+const MAX_HISTORY_LOTS = 500;
+
+/** Every lot the live site knows about, current and past; empty before the first deploy that wrote the file. */
+async function previousLots(origin: string, logger: ResolvedConfig['logger']): Promise<CatalogProduct[]> {
+  try {
+    const res = await fetch(`${origin}/${HISTORY_FILE}`, { signal: AbortSignal.timeout(20_000) });
+    if (res.status === 404) return [];
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as CatalogProduct[];
+  } catch (error) {
+    // On Cloudflare, deploying without it would drop every sold-out page for good.
+    if (process.env.CF_PAGES) throw new Error(`[prerender] could not read ${HISTORY_FILE}: ${String(error)}`);
+    logger.warn(`[prerender] ${HISTORY_FILE} unavailable: ${String(error)}`);
+    return [];
+  }
+}
+
 export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
   let config: ResolvedConfig;
   let bundled = false;
@@ -103,7 +121,7 @@ export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
             fetchJson<{ products?: CatalogProduct[] }>(`${base}/public/catalog/products`),
           ]);
           if (cats.categories?.length) {
-            categories = cats.categories.map((c) => ({ ...c, image: server.resolveCategoryImage(c.id, c.image) }));
+            categories = cats.categories;
           }
           products = prods.products ?? null;
         } catch (error) {
@@ -111,7 +129,7 @@ export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
         }
       }
       // Slugs become file names, so accept nothing but plain slugs.
-      categories = categories.filter((c) => /^[a-z0-9-]+$/.test(c.id));
+      categories = server.cleanCategories(categories);
 
       const template = await readFile(path.join(outDir, 'index.html'), 'utf8');
       assertTemplate(template);
@@ -124,28 +142,10 @@ export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
         await writeFile(target, html);
       };
 
-      const routes = [
-        '/',
-        '/catalogue',
-        ...Object.keys(server.GUIDES),
-        ...categories.map((c) => `/veneers/${c.id}`).filter((r) => !(r in server.GUIDES)),
-        ...Object.keys(server.LEGAL_ROUTES),
-      ];
+      const routes = server.publicRoutes(categories);
       const veneers = server.groupVeneers(products ?? []);
-      const veneerLinks = server.veneerLinks(products ?? []);
       for (const route of routes) {
-        const guide = server.GUIDES[route];
-        const slug = !guide && route.startsWith('/veneers/') ? route.slice('/veneers/'.length) : null;
-        let seed: CatalogSeed = { categories, products: [], scope: 'none' };
-        if (products && (route === '/catalogue' || guide?.stock || guide?.priceTable)) seed = { categories, products, scope: 'all' };
-        if (products && slug) {
-          seed = {
-            categories,
-            products: products.filter((p) => p.catalogueCategoryId === slug),
-            scope: { category: slug },
-          };
-        }
-        seed.veneerLinks = veneerLinks;
+        const seed = server.routeSeed(route, categories, products);
         // Flat files: the host serves veneers/x.html at /veneers/x with no
         // trailing-slash redirect, which matches the canonicals.
         const file = route === '/' ? 'index.html' : `${route.slice(1)}.html`;
@@ -158,6 +158,16 @@ export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
         await writePage(`veneer/${veneer.slug}.html`, server.veneerSeo(veneer, false), server.renderRoute(veneer.path, seed), seed);
       }
 
+      // Lots published by the previous deploy whose address is no longer live.
+      // Carrying them forward keeps sold-out pages and rename redirects working.
+      const liveSlugs = new Set(veneers.map((v) => v.slug));
+      const history = server
+        .groupVeneers(await previousLots(server.SITE_ORIGIN, logger))
+        .filter((v) => !liveSlugs.has(v.slug))
+        .flatMap((v) => v.lots)
+        .slice(0, MAX_HISTORY_LOTS);
+      await writeFile(path.join(outDir, HISTORY_FILE), JSON.stringify([...(products ?? []), ...history]));
+
       const missing = server.getRouteSeo('/404', categories);
       await writePage('404.html', missing, server.renderRoute('/404', { categories, products: [], scope: 'none' }));
       // Empty shell for /shared/<token> boards; the content is private and live.
@@ -165,19 +175,18 @@ export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
 
       await writeFile(
         path.join(outDir, 'sitemap.xml'),
-        sitemapXml([
-          ...routes.map((r) => ({ loc: `${server.SITE_ORIGIN}${r}` })),
-          ...veneers.map((v) => ({ loc: `${server.SITE_ORIGIN}${v.path}`, images: v.images })),
-        ])
+        sitemapXml(routes, veneers)
       );
 
       if (apiUrl) {
         const workerCode = await readFile(path.join(workerDir, 'worker.mjs'), 'utf8');
-        const data: BuildData = { apiUrl: apiUrl.replace(/\/$/, ''), template, routes, categories, products: products ?? [] };
+        const data: BuildData = {
+          buildId: String(Date.now()), apiUrl: apiUrl.replace(/\/$/, ''), template, categories, products: products ?? [], history,
+        };
         await writeFile(path.join(outDir, '_worker.js'), `globalThis.__MBROS_BUILD__ = ${JSON.stringify(data)};\n${workerCode}`);
         await writeFile(
           path.join(outDir, '_routes.json'),
-          JSON.stringify({ version: 1, include: ['/veneer/*', '/catalogue/*', '/sitemap.xml'], exclude: [] })
+          JSON.stringify({ version: 1, include: ['/veneer/*', '/veneers/*', '/catalogue', '/catalogue/*', '/sitemap.xml'], exclude: [] })
         );
       }
       await Promise.all([serverDir, workerDir].map((dir) => rm(dir, { recursive: true, force: true })));

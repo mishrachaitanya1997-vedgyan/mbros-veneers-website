@@ -2,11 +2,13 @@
 // robots and structured data. Used twice: at build time to write static HTML
 // (prerender/plugin.ts) and in the browser on SPA navigation (seo.ts).
 import type { CatalogCategory } from '../catalog/api';
+import { titleCase } from '../catalog/lotName';
 import { CATEGORY_GUIDES, GUIDES, guideTrail, type Faq } from './guides';
+import { SITE_ORIGIN } from './origin';
 import { NAGPUR_DISTRICT_TOWNS, NEARBY_DISTRICTS } from './serviceAreas';
 import { SITE_SETTINGS, type SiteSettings } from './siteSettings';
 
-export const SITE_ORIGIN = 'https://mbrosveneers.com';
+export { SITE_ORIGIN };
 
 export type RouteSeo = {
   title: string;
@@ -118,7 +120,9 @@ export function faqSchema(faqs: Faq[]) {
 }
 
 export function categoryHeading(category: CatalogCategory): string {
-  return CATEGORY_GUIDES[category.id]?.heading ?? category.title;
+  const title = category.title.trim();
+  // Staff sometimes type category names in capitals.
+  return CATEGORY_GUIDES[category.id]?.heading ?? (title === title.toUpperCase() ? titleCase(title) : title);
 }
 
 export function categoryDescription(category: CatalogCategory): string {
@@ -139,7 +143,7 @@ export function categorySeo(category: CatalogCategory): RouteSeo {
   const path = `/veneers/${category.id}`;
   const guide = CATEGORY_GUIDES[category.id];
   return {
-    title: guide?.seoTitle ?? `${category.title} in Nagpur | M Bros Veneers`,
+    title: guide?.seoTitle ?? `${categoryHeading(category)} in Nagpur | M Bros Veneers`,
     description: `${categoryDescription(category)} See them in person at our showroom in Lakadganj, Nagpur. Call ${SITE_SETTINGS.phoneDisplay}.`,
     canonical: `${SITE_ORIGIN}${path}`,
     robots: INDEXABLE,

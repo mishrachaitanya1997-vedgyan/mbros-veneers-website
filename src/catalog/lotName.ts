@@ -2,7 +2,7 @@ import type { CatalogProduct } from './api';
 
 const KEEP_UPPER = new Set(['AAA', 'HDBX']);
 /** Words in inventory names that are lot-code prefixes, not wood names. */
-const CODE_WORDS = new Set(['MB', 'SG', 'CL', 'LOT', 'TEMP']);
+const CODE_WORDS = new Set(['MB', 'SG', 'CL', 'LOT', 'TEMP', 'QC', 'TEST', 'DEMO', 'SAMPLE']);
 
 /** Singular, buyer-facing type per catalogue category, plus the other names people search for. */
 const CATEGORY_LABELS: Record<string, { label: string; also?: string }> = {
@@ -24,8 +24,13 @@ const CATEGORY_LABELS: Record<string, { label: string; also?: string }> = {
 };
 
 export function categoryLabel(categoryId?: string | null): { label: string; also?: string } {
-  return CATEGORY_LABELS[categoryId ?? ''] ?? { label: 'Veneer' };
+  if (!categoryId) return { label: 'Veneer' };
+  // A category added later is named after its id: "stone-veneers" becomes "Stone Veneer".
+  return CATEGORY_LABELS[categoryId] ?? { label: titleCase(categoryId.replace(/-+/g, ' ').replace(/\bveneers$/, 'veneer').trim()) };
 }
+
+export const titleCase = (text: string): string =>
+  text.replace(/\p{L}+/gu, (word) => (KEEP_UPPER.has(word) ? word : word[0].toUpperCase() + word.slice(1).toLowerCase()));
 
 /** The words of an inventory name that describe the wood; '' when it is only a code. */
 function woodWords(raw?: string | null): string {
@@ -34,11 +39,10 @@ function woodWords(raw?: string | null): string {
     .replace(/\//g, ' / ')
     .split(/\s+/)
     .filter((word) => word === '/' || (/\p{L}/u.test(word) && !/\d/.test(word) && !CODE_WORDS.has(word.toUpperCase())));
-  const text = words.join(' ').replace(/^[\s/]+|[\s/]+$/g, '');
+  // "SANDDUNE VENEER" and "SANDDUNE" are the same design.
+  const text = words.join(' ').replace(/(^|\s)veneers?$/i, '').replace(/^[\s/-]+|[\s/-]+$/g, '');
   if (!/\p{L}{3,}/u.test(text)) return '';
-  return text.replace(/\p{L}+/gu, (word) =>
-    KEEP_UPPER.has(word) ? word : word[0].toUpperCase() + word.slice(1).toLowerCase()
-  );
+  return titleCase(text);
 }
 
 /** Wood or design name, e.g. "Sanddune" or "White Oak Crown HDBX"; null when the lot only has a code. */
@@ -46,7 +50,7 @@ export function woodName(product: CatalogProduct): string | null {
   const own = woodWords(product.variantName);
   if (own) return own;
   const tag = woodWords(product.tag);
-  return tag && !/^(veneers?|in stock)$/i.test(tag) ? tag : null;
+  return tag && !/^in stock$/i.test(tag) ? tag : null;
 }
 
 /**
