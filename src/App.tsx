@@ -4,6 +4,8 @@ import Catalogue from './Catalogue';
 import VeneerCategoryPage from './VeneerCategoryPage';
 import SharedProjectPage from './SharedProjectPage';
 import GuidePage from './GuidePage';
+import VeneerPage from './VeneerPage';
+import { getVeneerLinks } from './catalog/seed';
 import { GUIDES } from './content/guides';
 import { GUIDE_GROUPS, SiteLinks } from './SiteLinks';
 import { navigate, spaClick } from './navigate';
@@ -675,6 +677,7 @@ const Hero = () => {
             <h1 className="text-6xl md:text-9xl font-serif text-white leading-[0.9] mb-10 premium-text-shadow">
               Wood <br />
               <span className="italic text-gold">Veneers</span>
+              <span className="text-3xl md:text-6xl">{' '}in Nagpur</span>
             </h1>
             <p className="text-lg md:text-2xl text-white/90 mb-12 font-light max-w-2xl leading-relaxed">
               Nagpur's best veneer shop for natural and decorative veneer sheets — teak, oak, burl, walnut, and fluted panels. Trusted by architects and interior designers across Central India.
@@ -1335,7 +1338,10 @@ const GuideLinks = () => (
         <p className="text-wood-cream/80 leading-relaxed">Prices, wood types, plywood grades and practical advice before you visit.</p>
       </div>
       <div className="lg:col-span-2 space-y-12">
-        {GUIDE_GROUPS.map((group) => (
+        {[
+          ...(getVeneerLinks().length ? [{ heading: 'Veneers in stock in Nagpur', links: getVeneerLinks() }] : []),
+          ...GUIDE_GROUPS,
+        ].map((group) => (
           <div key={group.heading}>
             <h3 className="text-2xl font-serif text-gold mb-2">{group.heading}</h3>
             <ul className="grid sm:grid-cols-2 gap-x-12">
@@ -1471,6 +1477,10 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
     ? currentPath.split('/veneers/')[1]?.replace(/\/$/, '') || undefined
     : undefined;
   const isVeneerPage = Boolean(veneerSlug);
+  // One veneer design, e.g. /veneer/sanddune-engineered-veneer.
+  const lotSlug = currentPath.startsWith('/veneer/')
+    ? currentPath.slice('/veneer/'.length).replace(/\/$/, '') || undefined
+    : undefined;
   const isLegalPage = currentPath in LEGAL_ROUTES;
   const isHome = currentPath === '/';
   // A Design Partner's client-facing project board — see SharedProjectPage.
@@ -1480,12 +1490,12 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
     : undefined;
   const isSharedPage = Boolean(shareToken);
 
-  // Keep the head in sync on SPA navigation. Category pages do this themselves
+  // Keep the head in sync on SPA navigation. Category and veneer pages do this themselves
   // (they wait for live categories); shared boards set their own private head.
   useEffect(() => {
-    if (isVeneerPage || isSharedPage) return;
+    if (isVeneerPage || lotSlug || isSharedPage) return;
     applyRouteSeo(getRouteSeo(currentPath, getInitialCatalogCategories()));
-  }, [currentPath, isVeneerPage, isSharedPage]);
+  }, [currentPath, isVeneerPage, lotSlug, isSharedPage]);
 
   // GA4 page_view -- sent manually per SPA navigation (see analytics.ts for
   // why). Runs after the title-update effect above so page_title is current.
@@ -1498,6 +1508,8 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
       {isHome && <Navbar />}
       {isSharedPage && shareToken ? (
         <SharedProjectPage token={shareToken} />
+      ) : lotSlug ? (
+        <VeneerPage key={lotSlug} slug={lotSlug} />
       ) : isGuide ? (
         <GuidePage key={currentPath} path={currentPath} />
       ) : isCatalogue ? (
@@ -1529,7 +1541,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
           <Footer />
         </>
       )}
-      {(isGuide || isCatalogue || isVeneerPage) && <SiteLinks currentPath={currentPath} />}
+      {(isGuide || isCatalogue || isVeneerPage || lotSlug) && <SiteLinks currentPath={currentPath} />}
     </div>
   );
 }

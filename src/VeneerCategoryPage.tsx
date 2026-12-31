@@ -18,6 +18,7 @@ import {
 } from './catalog/api';
 import { toCatalogueItem } from './Catalogue';
 import { polishedUrlForItem } from './catalog/imageUrl';
+import { spaClick } from './navigate';
 import { PolishHoverImage, usePolishHover } from '@/components/PolishCompare';
 
 // Shared SPA navigate helper (mirrors App.tsx / Catalogue.tsx)
@@ -240,8 +241,10 @@ export default function VeneerCategoryPage({ slug }: { slug: string; key?: strin
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {gridItems.map((item, i) => (
                 <div key={i} className="group">
-                  <CategoryCardImage item={item} />
-                  <h3 className="text-xl font-serif text-white mb-2">{item.title}</h3>
+                  <a href={item.path} onClick={spaClick(item.path)} className="block">
+                    <CategoryCardImage item={item} />
+                    <h3 className="text-xl font-serif text-white group-hover:text-gold mb-2">{item.title}</h3>
+                  </a>
                   <p className="text-wood-light text-sm font-light">
                     {item.priceLabel ?? 'Contact us for pricing.'}
                   </p>

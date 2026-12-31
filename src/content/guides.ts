@@ -3,6 +3,7 @@
 // here: they are calculated from live lots (catalog/pricing.ts).
 import type { StockFilter } from '../catalog/pricing';
 import { BOARD_GUIDES } from './boardGuides';
+import { DISTRICT_NAMES, NAGPUR_AREAS, NAGPUR_DISTRICT_TOWNS, NEARBY_DISTRICTS } from './serviceAreas';
 
 export type GuideSection = { heading: string; paragraphs?: string[]; bullets?: string[]; table?: { head: string[]; rows: string[][] } };
 export type Faq = { question: string; answer: string };
@@ -431,11 +432,22 @@ export const GUIDES: Record<string, Guide> = {
   },
   '/visit-from-outside-nagpur': {
     name: 'Visiting from outside Nagpur',
-    title: 'Veneer Showroom for Vidarbha & MP Customers | M Bros Nagpur',
-    description: 'Coming to Nagpur from Wardha, Amravati, Chandrapur, Yavatmal, Bhandara, Gondia, Chhindwara, Betul or Seoni for veneer? Plan your showroom visit.',
-    h1: 'Visiting from Outside Nagpur',
-    intro: 'Coming from another town for veneer? A little planning lets you see the right sheets and finish your selection in one trip.',
+    title: 'Veneer & Plywood for Wardha, Amravati, Chandrapur | M Bros',
+    description: 'Buying veneer or plywood from Wardha, Amravati, Chandrapur, Yavatmal, Bhandara, Gondia, Chhindwara, Betul or Seoni? Plan your visit to our Nagpur showroom.',
+    h1: 'Veneer and Plywood for Vidarbha and Nearby Districts',
+    intro: 'M Bros Veneers & Ply is in Lakadganj, Nagpur. Customers from other towns and districts are welcome, and a little planning lets you see the right sheets and finish your selection in one trip.',
     sections: [
+      {
+        heading: 'Which way to come, by district',
+        table: { head: ['District', 'State', 'Usual way into Nagpur'], rows: NEARBY_DISTRICTS.map((d) => [d.name, d.state, d.route]) },
+      },
+      {
+        heading: 'Nagpur city and district',
+        paragraphs: [
+          `Within the city we serve ${NAGPUR_AREAS.join(', ')} and other areas.`,
+          `In Nagpur district, customers can reach us easily from ${NAGPUR_DISTRICT_TOWNS.join(', ')}.`,
+        ],
+      },
       {
         heading: 'Before you travel',
         bullets: [
@@ -466,6 +478,7 @@ export const GUIDES: Record<string, Guide> = {
       },
     ],
     faqs: [
+      { question: 'Which districts near Nagpur do you serve?', answer: `Nagpur, ${DISTRICT_NAMES.join(', ')}. If your town is not listed, call us and we will tell you whether we can help.` },
       { question: 'Do customers from Wardha, Amravati or Chandrapur need an appointment?', answer: 'No. We are open Monday to Saturday, 10:30 am to 8 pm, and closed on Sunday. Calling first helps us keep suitable sheets ready.' },
       { question: 'Can I choose from photos?', answer: 'Photos are good for making a shortlist. For natural veneer, we recommend seeing the actual sheets, because colour and grain differ from lot to lot.' },
     ],

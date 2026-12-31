@@ -1,4 +1,5 @@
 import { GUIDES } from './content/guides';
+import { getVeneerLinks } from './catalog/seed';
 import { SITE_SETTINGS } from './content/siteSettings';
 import { spaClick } from './navigate';
 
@@ -15,6 +16,7 @@ export const GUIDE_GROUPS = [
 
 /** Footer for the catalogue, collection and guide pages, which have no main menu. */
 export function SiteLinks({ currentPath }: { currentPath: string }) {
+  const veneers = getVeneerLinks();
   return (
     <footer className="bg-wood-dark text-wood-cream border-t border-wood-light/20 py-16">
       <div className="container mx-auto px-6 grid md:grid-cols-4 gap-12">
@@ -43,6 +45,19 @@ export function SiteLinks({ currentPath }: { currentPath: string }) {
             </ul>
           </nav>
         ))}
+        {veneers.length > 0 && (
+          <nav aria-label="Veneers in stock" className="md:col-span-4">
+            <h2 className="font-serif text-xl text-white mb-4">Veneers in stock in Nagpur</h2>
+            <ul className="text-sm text-wood-cream/80 sm:columns-2 lg:columns-4 gap-8">
+              {veneers.map(({ path, name }) => (
+                <li key={path} className="break-inside-avoid">
+                  <a href={path} onClick={spaClick(path)} aria-current={path === currentPath ? 'page' : undefined}
+                    className="inline-block py-1 hover:text-gold aria-[current=page]:text-gold">{name}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </div>
     </footer>
   );

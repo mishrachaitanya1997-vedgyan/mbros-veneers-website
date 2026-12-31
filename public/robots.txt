@@ -1,32 +1,10 @@
 # ============================================================
 # robots.txt — M Bros Veneers & Ply
 # https://mbrosveneers.com
-# Last updated: 2026-12-24
+# Last updated: 2026-12-31
 # ============================================================
 
-# ── Primary crawlers ─────────────────────────────────────────
-
-User-agent: Googlebot
-Allow: /
-Crawl-delay: 2
-
-User-agent: Bingbot
-Allow: /
-Crawl-delay: 5
-
-User-agent: Slurp
-Allow: /
-Crawl-delay: 10
-
-User-agent: DuckDuckBot
-Allow: /
-Crawl-delay: 5
-
-User-agent: Baiduspider
-Allow: /
-Crawl-delay: 10
-
-# ── General rule (all other crawlers) ────────────────────────
+# ── General rule (all search engines) ────────────────────────
 
 User-agent: *
 Allow: /

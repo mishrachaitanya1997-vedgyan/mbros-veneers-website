@@ -3,6 +3,7 @@
 // (prerender/plugin.ts) and in the browser on SPA navigation (seo.ts).
 import type { CatalogCategory } from '../catalog/api';
 import { CATEGORY_GUIDES, GUIDES, guideTrail, type Faq } from './guides';
+import { NAGPUR_DISTRICT_TOWNS, NEARBY_DISTRICTS } from './serviceAreas';
 import { SITE_SETTINGS, type SiteSettings } from './siteSettings';
 
 export const SITE_ORIGIN = 'https://mbrosveneers.com';
@@ -13,6 +14,8 @@ export type RouteSeo = {
   canonical: string | null;
   robots: string;
   jsonLd: Record<string, unknown>;
+  /** Social preview image, when the page has its own. */
+  image?: string;
 };
 
 export const LEGAL_ROUTES: Record<string, { title: string; description: string }> = {
@@ -34,7 +37,7 @@ export const LEGAL_ROUTES: Record<string, { title: string; description: string }
   },
 };
 
-const INDEXABLE = 'index, follow, max-image-preview:large';
+export const INDEXABLE = 'index, follow, max-image-preview:large';
 const NOT_INDEXABLE = 'noindex, nofollow';
 
 export function localBusinessSchema(s: SiteSettings) {
@@ -66,6 +69,11 @@ export function localBusinessSchema(s: SiteSettings) {
       closes: h.closes,
       ...(h.note ? { description: h.note } : {}),
     })),
+    areaServed: [
+      { '@type': 'City', name: 'Nagpur' },
+      ...NAGPUR_DISTRICT_TOWNS.map((name) => ({ '@type': 'City', name: `${name}, Nagpur district` })),
+      ...NEARBY_DISTRICTS.map((d) => ({ '@type': 'AdministrativeArea', name: `${d.name}, ${d.state}` })),
+    ],
     sameAs: s.instagramUrl ? [s.instagramUrl] : [],
   };
 }
@@ -84,7 +92,7 @@ function collectionsSchema(categories: CatalogCategory[]) {
   };
 }
 
-function breadcrumbSchema(trail: { name: string; path: string }[]) {
+export function breadcrumbSchema(trail: { name: string; path: string }[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -97,7 +105,7 @@ function breadcrumbSchema(trail: { name: string; path: string }[]) {
   };
 }
 
-function faqSchema(faqs: Faq[]) {
+export function faqSchema(faqs: Faq[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -150,9 +158,9 @@ export function categorySeo(category: CatalogCategory): RouteSeo {
 export function getRouteSeo(path: string, categories: CatalogCategory[]): RouteSeo {
   if (path === '/') {
     return {
-      title: 'Wood Veneers in Nagpur | M Bros Veneers & Ply Showroom',
+      title: 'Veneer in Nagpur: Wood Veneer Sheets & Ply | M Bros Veneers',
       description:
-        'Veneer and plywood showroom in Lakadganj, Nagpur. See teak, oak, walnut, burl and fluted veneer sheets, plywood and laminates. Open Mon to Sat, 10:30 to 8.',
+        'Veneer shop and plywood dealer in Lakadganj, Nagpur. See teak, oak, walnut, burl and fluted veneer sheets, plywood and laminates. Open Mon to Sat, 10:30 to 8.',
       canonical: `${SITE_ORIGIN}/`,
       robots: INDEXABLE,
       jsonLd: { collections: collectionsSchema(categories) },
@@ -160,7 +168,7 @@ export function getRouteSeo(path: string, categories: CatalogCategory[]): RouteS
   }
   if (path === '/catalogue' || path.startsWith('/catalogue/')) {
     return {
-      title: 'Veneer Catalogue: Natural, Fumed & Designer | M Bros Veneers',
+      title: 'Veneer Catalogue Nagpur: Natural & Engineered | M Bros',
       description:
         'Browse natural, fumed, dyed, engineered and textured wood veneer sheets in stock at M Bros Veneers, Lakadganj, Nagpur. See photos, lots and prices.',
       canonical: `${SITE_ORIGIN}/catalogue`,

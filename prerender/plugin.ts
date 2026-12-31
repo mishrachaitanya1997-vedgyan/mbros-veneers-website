@@ -1,7 +1,7 @@
 // Writes one static HTML file per public route after `vite build`, so search
 // engines and AI crawlers get each page's own title, canonical and content
-// without running JavaScript. Also emits 404.html, the /shared/* shell and
-// sitemap.xml. Any failure fails the build: public/_redirects has no
+// without running JavaScript. Also emits 404.html, the /shared/* shell,
+// sitemap.xml and the worker that keeps veneer pages live between deploys. Any failure fails the build: public/_redirects has no
 // catch-all, so a half-finished build must never be deployed.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -11,13 +11,10 @@ import { build, type Plugin, type ResolvedConfig } from 'vite';
 import type { CatalogCategory, CatalogProduct } from '../src/catalog/api';
 import type { CatalogSeed } from '../src/catalog/seed';
 import type { RouteSeo } from '../src/content/routeSeo';
+import { assertTemplate, buildPage, sitemapXml } from './html';
+import type { BuildData } from './worker';
 
 type ServerEntry = typeof import('./entry-server');
-
-const escapeHtml = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-// `<` must not appear raw inside a <script> body.
-const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 
 async function fetchJson<T>(url: string): Promise<T> {
   // The API scales to zero, so the first call may be a slow cold start.
@@ -33,35 +30,6 @@ async function fetchJson<T>(url: string): Promise<T> {
   }
   throw lastError;
 }
-
-function headTags(seo: RouteSeo, business: unknown): string {
-  const e = escapeHtml;
-  const lines = [
-    `<title>${e(seo.title)}</title>`,
-    `<meta name="description" content="${e(seo.description)}" />`,
-    `<meta name="robots" content="${seo.robots}" />`,
-    `<meta property="og:title" content="${e(seo.title)}" />`,
-    `<meta property="og:description" content="${e(seo.description)}" />`,
-    `<meta name="twitter:title" content="${e(seo.title)}" />`,
-    `<meta name="twitter:description" content="${e(seo.description)}" />`,
-    `<script type="application/ld+json">${scriptJson(business)}</script>`,
-  ];
-  if (seo.canonical) {
-    lines.push(
-      `<link rel="canonical" href="${e(seo.canonical)}" />`,
-      `<meta property="og:url" content="${e(seo.canonical)}" />`,
-      `<meta name="twitter:url" content="${e(seo.canonical)}" />`
-    );
-  }
-  for (const [id, data] of Object.entries(seo.jsonLd)) {
-    lines.push(`<script type="application/ld+json" data-route-ld="${id}">${scriptJson(data)}</script>`);
-  }
-  return lines.join('\n  ');
-}
-
-const SEO_BLOCK = /<!-- route-seo:start[\s\S]*?route-seo:end -->/;
-const HERO_PRELOAD = /<!-- hero-preload:start[\s\S]*?hero-preload:end -->/;
-const ROOT = '<div id="root"></div>';
 
 export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
   let config: ResolvedConfig;
@@ -80,8 +48,9 @@ export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
       const { root, logger, mode } = config;
       const outDir = path.resolve(root, config.build.outDir);
       const serverDir = path.resolve(root, 'node_modules/.cache/mbros-prerender');
+      const workerDir = `${serverDir}-worker`;
 
-      await build({
+      const nodeBuild = build({
         configFile: false,
         root,
         mode,
@@ -99,6 +68,27 @@ export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
           },
         },
       });
+      // The same renderer bundled for Cloudflare, with every dependency inlined.
+      const workerBuild = build({
+        configFile: false,
+        root,
+        mode,
+        logLevel: 'warn',
+        plugins: [react()],
+        resolve: { alias: { '@': root } },
+        ssr: { target: 'webworker', noExternal: true, resolve: { conditions: ['workerd', 'worker', 'module', 'browser', 'production'] } },
+        build: {
+          ssr: path.resolve(root, 'prerender/worker.ts'),
+          outDir: workerDir,
+          emptyOutDir: true,
+          copyPublicDir: false,
+          minify: true,
+          rollupOptions: {
+            output: { entryFileNames: 'worker.mjs', assetFileNames: 'assets/v2/[name]-[hash][extname]', inlineDynamicImports: true },
+          },
+        },
+      });
+      await Promise.all([nodeBuild, workerBuild]);
       const server = (await import(
         `${pathToFileURL(path.join(serverDir, 'entry-server.mjs')).href}?t=${Date.now()}`
       )) as ServerEntry;
@@ -124,21 +114,11 @@ export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
       categories = categories.filter((c) => /^[a-z0-9-]+$/.test(c.id));
 
       const template = await readFile(path.join(outDir, 'index.html'), 'utf8');
-      if (!SEO_BLOCK.test(template) || !HERO_PRELOAD.test(template) || !template.includes(ROOT)) {
-        throw new Error('[prerender] index.html is missing its route-seo, hero-preload or #root markers');
-      }
+      assertTemplate(template);
       const business = server.localBusinessSchema(server.SITE_SETTINGS);
 
       const writePage = async (file: string, seo: RouteSeo, body: string, seed?: CatalogSeed) => {
-        let html = template
-          .replace(SEO_BLOCK, () => headTags(seo, business))
-          .replace(
-            ROOT,
-            () =>
-              `<div id="root">${body}</div>` +
-              (seed ? `\n  <script>window.__MBROS_CATALOG_SEED__=${scriptJson(seed)}</script>` : '')
-          );
-        if (file !== 'index.html') html = html.replace(HERO_PRELOAD, '');
+        const html = buildPage(template, { seo, business, body, seed, isHome: file === 'index.html' });
         const target = path.join(outDir, file);
         await mkdir(path.dirname(target), { recursive: true });
         await writeFile(target, html);
@@ -151,6 +131,8 @@ export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
         ...categories.map((c) => `/veneers/${c.id}`).filter((r) => !(r in server.GUIDES)),
         ...Object.keys(server.LEGAL_ROUTES),
       ];
+      const veneers = server.groupVeneers(products ?? []);
+      const veneerLinks = server.veneerLinks(products ?? []);
       for (const route of routes) {
         const guide = server.GUIDES[route];
         const slug = !guide && route.startsWith('/veneers/') ? route.slice('/veneers/'.length) : null;
@@ -163,10 +145,17 @@ export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
             scope: { category: slug },
           };
         }
+        seed.veneerLinks = veneerLinks;
         // Flat files: the host serves veneers/x.html at /veneers/x with no
         // trailing-slash redirect, which matches the canonicals.
         const file = route === '/' ? 'index.html' : `${route.slice(1)}.html`;
         await writePage(file, server.getRouteSeo(route, categories), server.renderRoute(route, seed), seed);
+      }
+
+      // Static copies double as the fallback if the worker cannot run.
+      for (const veneer of veneers) {
+        const seed = server.veneerSeed(products ?? [], veneer.slug, categories)!;
+        await writePage(`veneer/${veneer.slug}.html`, server.veneerSeo(veneer, false), server.renderRoute(veneer.path, seed), seed);
       }
 
       const missing = server.getRouteSeo('/404', categories);
@@ -174,13 +163,25 @@ export function prerender({ apiUrl }: { apiUrl: string }): Plugin {
       // Empty shell for /shared/<token> boards; the content is private and live.
       await writePage('shared-project.html', { ...missing, title: 'Your curated selection | M Bros Veneers', description: 'A curated veneer selection from M Bros Veneers.' }, '');
 
-      const urls = routes.map((r) => `  <url><loc>${server.SITE_ORIGIN}${r}</loc></url>`).join('\n');
       await writeFile(
         path.join(outDir, 'sitemap.xml'),
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
+        sitemapXml([
+          ...routes.map((r) => ({ loc: `${server.SITE_ORIGIN}${r}` })),
+          ...veneers.map((v) => ({ loc: `${server.SITE_ORIGIN}${v.path}`, images: v.images })),
+        ])
       );
-      await rm(serverDir, { recursive: true, force: true });
-      logger.info(`[prerender] ${routes.length} pages, ${products?.length ?? 0} products`);
+
+      if (apiUrl) {
+        const workerCode = await readFile(path.join(workerDir, 'worker.mjs'), 'utf8');
+        const data: BuildData = { apiUrl: apiUrl.replace(/\/$/, ''), template, routes, categories, products: products ?? [] };
+        await writeFile(path.join(outDir, '_worker.js'), `globalThis.__MBROS_BUILD__ = ${JSON.stringify(data)};\n${workerCode}`);
+        await writeFile(
+          path.join(outDir, '_routes.json'),
+          JSON.stringify({ version: 1, include: ['/veneer/*', '/catalogue/*', '/sitemap.xml'], exclude: [] })
+        );
+      }
+      await Promise.all([serverDir, workerDir].map((dir) => rm(dir, { recursive: true, force: true })));
+      logger.info(`[prerender] ${routes.length + veneers.length} pages, ${products?.length ?? 0} products`);
     },
   };
 }

@@ -35,6 +35,7 @@ export type CatalogProduct = {
   imageUrls?: string[];
   sellingPricePerSqM?: number | null;
   availableQuantity?: number;
+  stockStatus?: string;
   lengthM?: number | null;
   widthM?: number | null;
   deliveryEtaDays?: string;

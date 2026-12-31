@@ -41,6 +41,11 @@ export function applyRouteSeo(seo: RouteSeo): void {
     setMeta('name', 'twitter:url', seo.canonical);
   }
 
+  if (seo.image) {
+    setMeta('property', 'og:image', seo.image);
+    setMeta('name', 'twitter:image', seo.image);
+  }
+
   document.querySelectorAll('script[data-route-ld]').forEach((el) => el.remove());
   for (const [id, data] of Object.entries(seo.jsonLd)) {
     const el = document.createElement('script');

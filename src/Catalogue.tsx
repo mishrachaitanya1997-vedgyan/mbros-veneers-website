@@ -15,6 +15,8 @@ import {
 } from './catalog/api';
 import { lotName } from './catalog/lotName';
 import { getSeedProducts } from './catalog/seed';
+import { veneerPath } from './catalog/veneerPages';
+import { spaClick } from './navigate';
 import { SQ_FT_PER_SQ_M } from './catalog/pricing';
 import { isPolishedRender, polishedUrlForItem, thumbnailUrlFor } from './catalog/imageUrl';
 
@@ -26,6 +28,8 @@ const navigate = (path: string) => {
 
 type CatalogueItem = {
   id: string;
+  /** The veneer's own page. */
+  path: string;
   title: string;
   tag: string;
   image: string;
@@ -61,6 +65,7 @@ export function toCatalogueItem(product: CatalogProduct, index: number): Catalog
   if (images.length === 0) return null;
   return {
     id: product.lotId,
+    path: veneerPath(product),
     title: lotName(product) || `Veneer Lot ${index + 1}`,
     tag: product.tag || 'In Stock',
     image: images[0],
@@ -177,7 +182,7 @@ function CatalogueCard({
       <div className="flex flex-col">
         <span className="text-wood-light text-xs font-serif italic mb-2">No. {String(index + 1).padStart(2, '0')}</span>
         <h3 className="text-2xl font-serif text-white tracking-wide group-hover:text-gold transition-colors duration-300">
-          {item.title}
+          <a href={item.path} onClick={(e) => { e.stopPropagation(); spaClick(item.path)(e); }}>{item.title}</a>
         </h3>
         {(item.priceLabel || item.stockLabel) && (
           <p className="mt-2 text-xs uppercase tracking-[0.18em] text-wood-medium">
@@ -541,6 +546,9 @@ export default function Catalogue() {
                 <p className="text-wood-light text-sm md:text-base font-light leading-relaxed mb-10">
                   {selectedItem.description}
                 </p>
+                <a href={selectedItem.path} onClick={spaClick(selectedItem.path)} className="inline-block mb-8 text-gold hover:text-white underline underline-offset-4">
+                  See full details
+                </a>
                 {(selectedItem.priceLabel || selectedItem.stockLabel || selectedItem.lotNo) && (
                   <div className="space-y-2 text-sm text-wood-medium mb-8">
                     {selectedItem.lotNo && <div>Lot {selectedItem.lotNo}</div>}

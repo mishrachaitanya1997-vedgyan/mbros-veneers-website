@@ -5,6 +5,7 @@ import { EnquiryDialog } from '@/components/EnquiryDialog';
 import { fetchCatalogProducts, type CatalogProduct } from './catalog/api';
 import { lotName, sheetSize } from './catalog/lotName';
 import { overallPriceRange, priceRows, STOCK_FILTERS } from './catalog/pricing';
+import { veneerPath } from './catalog/veneerPages';
 import { getSeedProducts } from './catalog/seed';
 import { formatSellingPrice } from './Catalogue';
 import { GUIDES, guideTrail, type Guide } from './content/guides';
@@ -52,13 +53,16 @@ function StockGrid({ heading, products }: { heading: string; products: CatalogPr
       <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
         {products.map((p) => {
           const label = lotName(p);
+          const href = veneerPath(p);
           return (
             <li key={p.lotId}>
+              <a href={href} onClick={spaClick(href)} className="group block">
               {p.primaryImageUrl && (
                 <img src={p.primaryImageUrl} alt={`${label} veneer sheet, lot ${p.lotNo ?? ''}, at M Bros Veneers Nagpur`}
                   className="w-full aspect-[4/3] object-cover mb-4 bg-black" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
               )}
-              <h3 className="text-xl font-serif text-white">{label}</h3>
+              <h3 className="text-xl font-serif text-white group-hover:text-gold">{label}</h3>
+              </a>
               <p className="text-wood-cream/75">{formatSellingPrice(p.sellingPricePerSqM) ?? 'Ask for price'}</p>
               <p className="text-sm text-wood-cream/60">{[sheetSize(p), p.lotNo && `Lot ${p.lotNo}`].filter(Boolean).join(' · ')}</p>
             </li>
