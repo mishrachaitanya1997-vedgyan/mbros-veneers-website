@@ -78,6 +78,32 @@ async function liveCatalogue(ctx: Context, waitMs: number): Promise<Catalogue | 
   return Promise.race([pending, new Promise<null>((resolve) => setTimeout(() => resolve(null), waitMs))]);
 }
 
+/**
+ * Which of a page's past lots were deleted in inventory, rather than sold out or
+ * hidden. Empty when the API cannot say in time, which keeps the page for now.
+ */
+async function deletedLots(ctx: Context, slug: string, lotIds: string[]): Promise<Set<string>> {
+  const key = `${SITE_ORIGIN}/__cache/deleted/${slug}`;
+  const hit = await edgeCache().match(key);
+  if (hit) return new Set((await hit.json()) as string[]);
+  const ask = async (): Promise<string[]> => {
+    try {
+      const query = lotIds.slice(0, 50).join(','); // the API's limit
+      const res = await fetch(`${globalThis.__MBROS_BUILD__.apiUrl}/public/catalog/removed-lots?lotIds=${query}`, { signal: AbortSignal.timeout(API_TIMEOUT_MS) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const { removedLotIds } = (await res.json()) as { removedLotIds: string[] };
+      await edgeCache().put(key, new Response(JSON.stringify(removedLotIds), { headers: { 'Cache-Control': 'max-age=60' } }));
+      return removedLotIds;
+    } catch (error) {
+      console.error('[worker] removed lots', error);
+      return [];
+    }
+  };
+  const pending = ask();
+  ctx.waitUntil(pending);
+  return new Set(await Promise.race([pending, new Promise<string[]>((resolve) => setTimeout(() => resolve([]), QUICK_WAIT_MS))]));
+}
+
 /** Renders a page, reusing the copy made earlier for the same content. */
 async function rendered(ctx: Context, path: string, seo: RouteSeo, seed: CatalogSeed): Promise<Response> {
   const { buildId, template } = globalThis.__MBROS_BUILD__;
@@ -88,6 +114,15 @@ async function rendered(ctx: Context, path: string, seo: RouteSeo, seed: Catalog
   const html = buildPage(template, { seo, business: localBusinessSchema(SITE_SETTINGS), body: renderRoute(path, seed), seed });
   ctx.waitUntil(edgeCache().put(key, new Response(html, { headers: { 'Cache-Control': 'max-age=86400' } })));
   return new Response(html, { headers: HTML_HEADERS });
+}
+
+/** For a deleted veneer whose static page from the last deploy must no longer be served. */
+function notFound({ categories }: Catalogue): Response {
+  const seed: CatalogSeed = { categories, products: [], scope: 'none' };
+  const page = buildPage(globalThis.__MBROS_BUILD__.template, {
+    seo: getRouteSeo('/404', categories), business: localBusinessSchema(SITE_SETTINGS), body: renderRoute('/404', seed), seed,
+  });
+  return new Response(page, { status: 404, headers: HTML_HEADERS });
 }
 
 const retryLater = () => new Response('Please try again shortly.', { status: 503, headers: { ...HEADERS, 'Retry-After': '120' } });
@@ -114,8 +149,10 @@ async function veneerResponse(request: Request, env: Env, ctx: Context, url: URL
     // Renamed in inventory: follow the lot to its new address.
     const renamed = groupVeneers(live.products.filter((lot) => lotIds.has(lot.lotId)))[0];
     if (renamed) return Response.redirect(`${url.origin}${renamed.path}`, 301);
-    // Gone from the live list: say it is sold, keep the page.
-    seed = veneerSeed(live.products, slug, live.categories, past);
+    // Gone from the live list: say it is sold and keep the page, unless it was deleted.
+    const deleted = lotIds.size ? await deletedLots(ctx, slug, [...lotIds]) : new Set<string>();
+    seed = veneerSeed(live.products, slug, live.categories, past.filter((lot) => !deleted.has(lot.lotId)));
+    if (!seed && deleted.size) return notFound(live);
   }
   if (!seed) return live ? env.ASSETS.fetch(request) /* 404.html */ : retryLater();
   if (same(seed, built)) return env.ASSETS.fetch(request);

@@ -1,5 +1,8 @@
-import { GUIDES } from './content/guides';
+import { useEffect, useRef, useState } from 'react';
+import { fetchCatalogProducts } from './catalog/api';
 import { getVeneerLinks } from './catalog/seed';
+import { groupVeneers } from './catalog/veneerPages';
+import { GUIDES } from './content/guides';
 import { SITE_SETTINGS } from './content/siteSettings';
 import { spaClick } from './navigate';
 
@@ -14,11 +17,37 @@ export const GUIDE_GROUPS = [
   { heading: 'Plywood, laminates and panels', links: guideLinks(true) },
 ];
 
+/**
+ * Veneers in stock. The list inside a static page dates from the last deploy, so
+ * it is refreshed once the element given `ref` is close to being seen.
+ */
+export function useVeneerLinks<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [links, setLinks] = useState(getVeneerLinks);
+  useEffect(() => {
+    if (!ref.current) return;
+    let cancelled = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      fetchCatalogProducts()
+        .then((products) => {
+          if (cancelled || products.length === 0) return;
+          setLinks(groupVeneers(products).map(({ path, heading }) => ({ path, name: heading })));
+        })
+        .catch(() => { /* Keep the list embedded in the page. */ });
+    }, { rootMargin: '600px' });
+    observer.observe(ref.current);
+    return () => { cancelled = true; observer.disconnect(); };
+  }, []);
+  return { ref, links };
+}
+
 /** Footer for the catalogue, collection and guide pages, which have no main menu. */
 export function SiteLinks({ currentPath }: { currentPath: string }) {
-  const veneers = getVeneerLinks();
+  const { ref, links: veneers } = useVeneerLinks<HTMLElement>();
   return (
-    <footer className="bg-wood-dark text-wood-cream border-t border-wood-light/20 py-16">
+    <footer ref={ref} className="bg-wood-dark text-wood-cream border-t border-wood-light/20 py-16">
       <div className="container mx-auto px-6 grid md:grid-cols-4 gap-12">
         <div>
           <p className="font-serif text-xl text-white mb-4">{SITE_SETTINGS.legalName}</p>

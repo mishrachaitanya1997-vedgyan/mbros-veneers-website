@@ -5,9 +5,8 @@ import VeneerCategoryPage from './VeneerCategoryPage';
 import SharedProjectPage from './SharedProjectPage';
 import GuidePage from './GuidePage';
 import VeneerPage from './VeneerPage';
-import { getVeneerLinks } from './catalog/seed';
 import { GUIDES } from './content/guides';
-import { GUIDE_GROUPS, SiteLinks } from './SiteLinks';
+import { GUIDE_GROUPS, SiteLinks, useVeneerLinks } from './SiteLinks';
 import { navigate, spaClick } from './navigate';
 import { PrivacyPolicyPage, PrivacyChoicesPage, TermsOfUsePage, SupportPage } from './LegalPages';
 import { motion, AnimatePresence } from 'motion/react';
@@ -1328,8 +1327,10 @@ const ContactSection = () => {
 };
 
 /** Links to the planning guides, so visitors and crawlers can reach them from home. */
-const GuideLinks = () => (
-  <section aria-labelledby="guides-heading" className="py-24 bg-wood-dark text-wood-cream">
+const GuideLinks = () => {
+  const { ref, links: veneers } = useVeneerLinks<HTMLElement>();
+  return (
+  <section ref={ref} aria-labelledby="guides-heading" className="py-24 bg-wood-dark text-wood-cream">
     <div className="container mx-auto px-6 grid lg:grid-cols-3 gap-12">
       <div>
         <h2 id="guides-heading" className="text-4xl md:text-5xl font-serif text-white mb-6">
@@ -1339,7 +1340,7 @@ const GuideLinks = () => (
       </div>
       <div className="lg:col-span-2 space-y-12">
         {[
-          ...(getVeneerLinks().length ? [{ heading: 'Veneers in stock in Nagpur', links: getVeneerLinks() }] : []),
+          ...(veneers.length ? [{ heading: 'Veneers in stock in Nagpur', links: veneers }] : []),
           ...GUIDE_GROUPS,
         ].map((group) => (
           <div key={group.heading}>
@@ -1358,7 +1359,8 @@ const GuideLinks = () => (
       </div>
     </div>
   </section>
-);
+  );
+};
 
 const Footer = () => {
   return (
